@@ -1,0 +1,34 @@
+from sqlalchemy.orm import Session
+from models import User, Role, SessionLocal ,AccessLog
+from datetime import datetime
+
+class AuthService:
+    def __init__(self):
+        self.session = SessionLocal()
+
+    def register(self, username: str, email: str, password: str):
+        existing_user = self.session.query(User).filter(
+                (User.username == username) | (User.email == email)
+            ).first()
+        if existing_user:
+            return False
+        user = User(username=username, email=email, password=password)
+        self.session.add(user)
+        self.session.commit()
+        self.session.close()
+        return user
+
+    def authenticate(self, username: str, password: str):
+        user = self.session.query(User).filter(User.username == username).first()
+        if user and user.password == password:
+            return user
+        return None
+
+    def add_access_log(self, user_id: int, action: str):
+        access_log = AccessLog(user_id=user_id, action=action, timestamp=str(datetime.now()))
+        self.session.add(access_log)
+        self.session.commit()
+        self.session.close()
+        
+    def get_user_roles(self, user_id: int):
+        return self.session.query(UserRole).filter_by(user_id=user_id).all()
