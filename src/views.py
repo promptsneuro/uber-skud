@@ -18,7 +18,7 @@ class MainWindow(QMainWindow):
     def __init__(self, user_id: int):
         super().__init__()
         self.user_id = user_id
-        # self.print_user_roles()
+        self.print_user_roles()
         
         self.setWindowTitle("Access Control System")
         self.setGeometry(100, 100, 800, 600)
