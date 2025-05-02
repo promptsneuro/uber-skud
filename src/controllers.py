@@ -41,13 +41,13 @@ class UserController:
 
 class ObjectController:
     def __init__(self):
-        self.service = ObjectService()
+        self.object_service = ObjectService()
         
     def get_objects(self) -> list[Object]:
-        return self.service.get_all_objects()
+        return self.object_service.get_all_objects()
     
     def get_subobjects(self, object_id: int) -> list[SubObject]:
-        return self.service.get_subobjects(object_id)
+        return self.object_service.get_subobjects(object_id)
 
 class AccessController:
     def __init__(self):
@@ -58,3 +58,7 @@ class AccessController:
             subobject_id,
             {'login': login, 'password': password}
         )
+
+    def reset_alarm(self, subobject_id: int):
+        self.access_service = AccessControlService()
+        self.access_service.reset_alarm(subobject_id)

@@ -76,3 +76,9 @@ class AccessControlService:
             subobj.alarm = True
         self.session.commit()
         return False
+
+    def reset_alarm(self, subobject_id: int):
+        subobj = self.session.query(SubObject).get(subobject_id)
+        subobj.alarm = False
+        subobj.current_attempts = 0
+        self.session.commit()

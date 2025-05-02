@@ -7,12 +7,19 @@ from PyQt6.QtWidgets import (QApplication, QMainWindow, QLabel, QVBoxLayout, QWi
 from PyQt6.QtCore import Qt, pyqtSignal
 from PyQt6.QtGui import QIcon, QAction
 from controllers import UserController, AccessController, ObjectController
+from models import SessionLocal
 
 def show_error(message):
     QMessageBox.critical(None, "Ошибка", message)
 
 def show_success(message):
     QMessageBox.information(None, "Успех", message)
+
+def toggle_password_visibility(field):
+    if field.echoMode() == QLineEdit.EchoMode.Password:
+        field.setEchoMode(QLineEdit.EchoMode.Normal)
+    else:
+        field.setEchoMode(QLineEdit.EchoMode.Password)
 
 class MainWindow(QMainWindow):
     def __init__(self, user_id: int):
@@ -39,6 +46,10 @@ class MainWindow(QMainWindow):
         self.create_menu()
         self.load_objects()
         self.update_ui_state()
+
+        self.is_admin = False
+        self.check_user_roles()
+        self.init_alarm_ui()
 
     def init_ui(self):
         self.setWindowTitle("Access Control System")
@@ -75,8 +86,20 @@ class MainWindow(QMainWindow):
         self.lbl_attempts = QLabel("0/0")
         
         self.login_input = QLineEdit()
+        self.login_input.setClearButtonEnabled(True)
         self.password_input = QLineEdit()
         self.password_input.setEchoMode(QLineEdit.EchoMode.Password)
+        self.password_input.setClearButtonEnabled(True)
+        self.toggle_password_action = QAction(self.style().standardIcon(QStyle.StandardPixmap.SP_DialogApplyButton), "Показать пароль", self.password_input
+        )
+
+        self.toggle_password_action.triggered.connect(
+                lambda: toggle_password_visibility(self.password_input)
+        )
+        self.password_input.addAction(
+                self.toggle_password_action, 
+                QLineEdit.ActionPosition.TrailingPosition
+        )
         
         self.test_btn = QPushButton("Проверить доступ")
         self.test_btn.clicked.connect(self.test_access)
@@ -90,6 +113,18 @@ class MainWindow(QMainWindow):
         
         self.test_frame.setLayout(layout)
         self.test_frame.setEnabled(False)
+
+    def create_menu(self):
+        # Создаем меню
+        menu_bar = self.menuBar()
+
+        # Создаем меню "File"
+        file_menu = menu_bar.addMenu("File")
+
+        # Создаем действия для меню "File"
+        exit_action = QAction("Exit", self)
+        exit_action.triggered.connect(self.close)
+        file_menu.addAction(exit_action)
 
     def load_objects(self):
         self.object_controller = ObjectController()
@@ -151,28 +186,65 @@ class MainWindow(QMainWindow):
             self.lbl_attempts.setText(attempts)
             self.update_alarm_status()
 
+    def init_alarm_ui(self):
+        # Панель тревоги
+        self.alarm_label = QLabel("ТРЕВОГА! СИСТЕМА ЗАБЛОКИРОВАНА!")
+        self.alarm_label.setStyleSheet("""
+            QLabel {
+                color: white;
+                background-color: red;
+                font-size: 24px;
+                padding: 20px;
+                qproperty-alignment: AlignCenter;
+            }
+        """)
+        self.alarm_label.hide()
+        
+        # Кнопка сброса для админа
+        self.reset_btn = QPushButton("Сбросить тревогу")
+        self.reset_btn.clicked.connect(self.reset_alarm)
+        self.reset_btn.hide()
+        
+        # Добавляем элементы в layout
+        self.centralWidget().layout().insertWidget(0, self.alarm_label)
+        self.centralWidget().layout().addWidget(self.reset_btn)
+
+    def check_user_roles(self):
+        controller = UserController()
+        _, roles = controller.get_user_with_roles(self.user_id)
+        self.is_admin = "admin" in roles
+
     def update_alarm_status(self):
         color = "#ff0000" if self.selected_subobject.alarm else "#00ff00"
         self.lbl_attempts.setStyleSheet(f"color: {color};")
+        if self.selected_subobject.alarm:
+            self.alarm_label.show()
+            self.test_btn.setEnabled(False)
+            self.reset_btn.setVisible(self.is_admin)
+            # self.play_alarm_sound()
+        else:
+            self.alarm_label.hide()
+            self.reset_btn.hide()
+            self.test_btn.setEnabled(True)
 
-    def create_menu(self):
-        # Создаем меню
-        menu_bar = self.menuBar()
+    # TODO: Добавить директорию со звуками тревоги на выбор, а также возможность воспроизводить их
+    def play_alarm_sound(self):
+        # Для воспроизведения звука
+        QSound.play("alarm.wav")
 
-        # Создаем меню "File"
-        file_menu = menu_bar.addMenu("File")
+    def reset_alarm(self):
+        controller = AccessController()
+        controller.reset_alarm(self.selected_subobject.id)
+        self.selected_subobject.alarm = False
+        self.selected_subobject.current_attempts = 0
+        self.update_ui_state()
 
-        # Создаем действия для меню "File"
-        exit_action = QAction("Exit", self)
-        exit_action.triggered.connect(self.close)
-        file_menu.addAction(exit_action)
-
-    def print_user_roles(self):
-        """Получаем и выводим роли пользователя"""
-        controller = UserController()
-        user, roles = controller.get_user_with_roles(self.user_id)
-        print(f"Пользователь: {user.username}")
-        print(f"Роли: {', '.join(roles)}")
+    # def print_user_roles(self):
+    #     """Получаем и выводим роли пользователя"""
+    #     controller = UserController()
+    #     user, roles = controller.get_user_with_roles(self.user_id)
+    #     print(f"Пользователь: {user.username}")
+    #     print(f"Роли: {', '.join(roles)}")
 
     def test_access(self):
         controller = AccessController()
@@ -181,6 +253,11 @@ class MainWindow(QMainWindow):
             self.login_input.text(),
             self.password_input.text()
         )
+
+        # Обновляем объект из БД
+        with SessionLocal() as session:
+            self.selected_subobject = session.merge(self.selected_subobject)
+            session.refresh(self.selected_subobject)
         
         if success:
             QMessageBox.information(self, "Успех", "Доступ разрешен!")
@@ -288,14 +365,8 @@ class AuthWindow(QWidget):
         # Добавляем иконки "глаз" для полей паролей
         for field in [self.login_password, self.reg_password, self.reg_confirm_password]:
             action = QAction(self.style().standardIcon(QStyle.StandardPixmap.SP_DialogApplyButton), "Показать пароль", self)
-            action.triggered.connect(lambda _, f=field: self.toggle_password_visibility(f))
+            action.triggered.connect(lambda _, f=field: toggle_password_visibility(f))
             field.addAction(action, QLineEdit.ActionPosition.TrailingPosition)
-
-    def toggle_password_visibility(self, field):
-        if field.echoMode() == QLineEdit.EchoMode.Password:
-            field.setEchoMode(QLineEdit.EchoMode.Normal)
-        else:
-            field.setEchoMode(QLineEdit.EchoMode.Password)
 
     def toggle_pages(self):
         current_index = self.stacked_widget.currentIndex()
