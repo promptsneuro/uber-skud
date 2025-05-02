@@ -1,5 +1,5 @@
 from sqlalchemy.orm import Session
-from models import User, Role, SessionLocal ,AccessLog
+from models import User, Role, SessionLocal ,AccessLog, UserRole
 from datetime import datetime
 
 class AuthService:
@@ -32,3 +32,10 @@ class AuthService:
         
     def get_user_roles(self, user_id: int):
         return self.session.query(UserRole).filter_by(user_id=user_id).all()
+
+    def get_user_roles(self, user_id: int) -> list[str]:
+        """Получаем роли пользователя по его ID"""
+        roles = self.session.query(Role.name).join(UserRole).filter(
+            UserRole.user_id == user_id
+        ).all()
+        return [role[0] for role in roles]

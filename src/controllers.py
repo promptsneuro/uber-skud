@@ -30,3 +30,10 @@ class UserController:
         return self.session.query(User).filter(
             User.username == username
         ).first()
+
+    def get_user_with_roles(self, user_id: int) -> tuple[User, list[str]]:
+        """Получаем пользователя и его роли"""
+        session = SessionLocal()
+        user = session.query(User).get(user_id)
+        roles = self.auth_service.get_user_roles(user_id)
+        return user, roles

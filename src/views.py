@@ -15,9 +15,11 @@ def show_success(message):
     QMessageBox.information(None, "Успех", message)
 
 class MainWindow(QMainWindow):
-    def __init__(self):
+    def __init__(self, user_id: int):
         super().__init__()
-
+        self.user_id = user_id
+        # self.print_user_roles()
+        
         self.setWindowTitle("Access Control System")
         self.setGeometry(100, 100, 800, 600)
 
@@ -46,9 +48,16 @@ class MainWindow(QMainWindow):
         exit_action.triggered.connect(self.close)
         file_menu.addAction(exit_action)
 
+    def print_user_roles(self):
+        """Получаем и выводим роли пользователя"""
+        controller = UserController()
+        user, roles = controller.get_user_with_roles(self.user_id)
+        print(f"Пользователь: {user.username}")
+        print(f"Роли: {', '.join(roles)}")
+
 
 class AuthWindow(QWidget):
-    login_success = pyqtSignal()
+    login_success = pyqtSignal(int)
     register_success = pyqtSignal()
 
     def __init__(self):
@@ -178,7 +187,7 @@ class AuthWindow(QWidget):
         user = self.controller.authenticate_user(username, password)
         if user:
             self.controller.add_access_log(user.id, "login_success")
-            self.login_success.emit()
+            self.login_success.emit(user.id)
             self.close()
         else:
             self.controller.add_access_log(0, "login_failed")
