@@ -1,6 +1,6 @@
-from sqlalchemy import create_engine, Column, Integer, String, Boolean, ForeignKey
+from sqlalchemy import create_engine, Column, Integer, String, Boolean, ForeignKey, CheckConstraint
 from sqlalchemy.ext.declarative import declarative_base
-from sqlalchemy.orm import relationship, sessionmaker
+from sqlalchemy.orm import relationship, sessionmaker, Mapped, mapped_column
 
 Base = declarative_base()
 
@@ -29,6 +29,26 @@ class AccessLog(Base):
     user_id = Column(Integer, ForeignKey('users.id'), nullable=False)
     action = Column(String, nullable=False)
     timestamp = Column(String, nullable=False)
+
+class Object(Base):
+    __tablename__ = 'objects'
+    
+    id: Mapped[int] = mapped_column(primary_key=True)
+    name: Mapped[str] = mapped_column(String(100), unique=True)
+    description: Mapped[str] = mapped_column(String(500))
+
+class SubObject(Base):
+    __tablename__ = 'subobjects'
+    __table_args__ = (
+        CheckConstraint('max_attempts >= 0', name='check_max_attempts_positive'),
+    )
+    
+    id: Mapped[int] = mapped_column(primary_key=True)
+    name: Mapped[str] = mapped_column(String(100))
+    object_id: Mapped[int] = mapped_column(ForeignKey('objects.id'))
+    max_attempts: Mapped[int] = mapped_column(default=3)
+    current_attempts: Mapped[int] = mapped_column(default=0)
+    alarm: Mapped[bool] = mapped_column(default=False)
 
 # Создаем движок и сессию
 engine = create_engine('sqlite:///access_control.db')

@@ -1,6 +1,6 @@
 from sqlalchemy.orm import Session
-from models import User, Role, AccessLog, SessionLocal
-from services import AuthService
+from models import User, Role, AccessLog, SessionLocal, Object, SubObject
+from services import AuthService, ObjectService, AccessControlService
 import datetime
 
 class UserController:
@@ -27,7 +27,8 @@ class UserController:
         session.close()
 
     def get_user_by_username(self, username: str):
-        return self.session.query(User).filter(
+        session = SessionLocal()
+        return session.query(User).filter(
             User.username == username
         ).first()
 
@@ -37,3 +38,23 @@ class UserController:
         user = session.query(User).get(user_id)
         roles = self.auth_service.get_user_roles(user_id)
         return user, roles
+
+class ObjectController:
+    def __init__(self):
+        self.service = ObjectService()
+        
+    def get_objects(self) -> list[Object]:
+        return self.service.get_all_objects()
+    
+    def get_subobjects(self, object_id: int) -> list[SubObject]:
+        return self.service.get_subobjects(object_id)
+
+class AccessController:
+    def __init__(self):
+        self.access_service = AccessControlService()
+    
+    def check_access(self, subobject_id: int, login: str, password: str) -> bool:
+        return self.access_service.check_access(
+            subobject_id,
+            {'login': login, 'password': password}
+        )

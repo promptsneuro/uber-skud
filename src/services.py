@@ -1,5 +1,5 @@
 from sqlalchemy.orm import Session
-from models import User, Role, SessionLocal ,AccessLog, UserRole
+from models import User, Role, SessionLocal ,AccessLog, UserRole, Object, SubObject
 from datetime import datetime
 
 class AuthService:
@@ -39,3 +39,40 @@ class AuthService:
             UserRole.user_id == user_id
         ).all()
         return [role[0] for role in roles]
+
+class ObjectService:
+    def __init__(self):
+        self.session = SessionLocal()
+
+    def get_all_objects(self) -> list[Object]:
+        return self.session.query(Object).all()
+    
+    def get_subobjects(self, object_id: int) -> list[SubObject]:
+        return self.session.query(SubObject).filter(
+            SubObject.object_id == object_id
+        ).all()
+
+class AccessControlService:
+    def __init__(self):
+        self.session = SessionLocal()
+
+    def check_access(self, subobject_id: int, credentials: dict) -> bool:
+        subobj = self.session.query(SubObject).get(subobject_id)
+        if subobj.alarm:
+            return False
+            
+        user = self.session.query(User).filter(
+            User.username == credentials['login'],
+            User.password == credentials['password']
+        ).first()
+        
+        if user:
+            subobj.current_attempts = 0
+            self.session.commit()
+            return True
+        
+        subobj.current_attempts += 1
+        if subobj.current_attempts >= subobj.max_attempts:
+            subobj.alarm = True
+        self.session.commit()
+        return False

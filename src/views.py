@@ -2,11 +2,11 @@ import sys
 from PyQt6.QtWidgets import (QApplication, QMainWindow, QLabel, QVBoxLayout, QWidget, QMenuBar,
     QWidget, QStackedWidget, QVBoxLayout, QHBoxLayout,
     QLineEdit, QPushButton, QLabel, QCheckBox, QSizePolicy,
-    QMessageBox, QStyle, QDialog, QComboBox, QFrame, QFormLayout
+    QMessageBox, QStyle, QDialog, QComboBox, QFrame, QFormLayout, QGroupBox, QListWidget, QDialogButtonBox
 )
 from PyQt6.QtCore import Qt, pyqtSignal
 from PyQt6.QtGui import QIcon, QAction
-from controllers import UserController
+from controllers import UserController, AccessController, ObjectController
 
 def show_error(message):
     QMessageBox.critical(None, "Ошибка", message)
@@ -18,8 +18,9 @@ class MainWindow(QMainWindow):
     def __init__(self, user_id: int):
         super().__init__()
         self.user_id = user_id
-        self.print_user_roles()
-        
+        self.selected_object = None
+        self.selected_subobject = None
+
         self.setWindowTitle("Access Control System")
         self.setGeometry(100, 100, 800, 600)
 
@@ -34,7 +35,125 @@ class MainWindow(QMainWindow):
         self.setCentralWidget(central_widget)
 
         # Создаем меню
+        self.init_ui()
         self.create_menu()
+        self.load_objects()
+        self.update_ui_state()
+
+    def init_ui(self):
+        self.setWindowTitle("Access Control System")
+        self.setGeometry(100, 100, 800, 600)
+        
+        main_widget = QWidget()
+        self.setCentralWidget(main_widget)
+        
+        # Основной макет
+        layout = QVBoxLayout()
+        main_widget.setLayout(layout)
+        
+        # Панель выбора объектов
+        self.object_btn = QPushButton("Выбрать объект")
+        self.object_btn.clicked.connect(self.select_object)
+        
+        self.subobject_btn = QPushButton("Выбрать подобъект")
+        self.subobject_btn.clicked.connect(self.select_subobject)
+        self.subobject_btn.setEnabled(False)
+        
+        # Фрейм тестирования
+        self.test_frame = QGroupBox("Тестирование доступа")
+        self.init_test_frame()
+        
+        layout.addWidget(self.object_btn)
+        layout.addWidget(self.subobject_btn)
+        layout.addWidget(self.test_frame)
+
+    def init_test_frame(self):
+        layout = QFormLayout()
+        
+        self.lbl_object = QLabel("Не выбрано")
+        self.lbl_subobject = QLabel("Не выбрано")
+        self.lbl_attempts = QLabel("0/0")
+        
+        self.login_input = QLineEdit()
+        self.password_input = QLineEdit()
+        self.password_input.setEchoMode(QLineEdit.EchoMode.Password)
+        
+        self.test_btn = QPushButton("Проверить доступ")
+        self.test_btn.clicked.connect(self.test_access)
+        
+        layout.addRow("Объект:", self.lbl_object)
+        layout.addRow("Подобъект:", self.lbl_subobject)
+        layout.addRow("Попытки:", self.lbl_attempts)
+        layout.addRow("Логин:", self.login_input)
+        layout.addRow("Пароль:", self.password_input)
+        layout.addRow(self.test_btn)
+        
+        self.test_frame.setLayout(layout)
+        self.test_frame.setEnabled(False)
+
+    def load_objects(self):
+        self.object_controller = ObjectController()
+        self.objects = self.object_controller.get_objects()
+
+    def select_object(self):
+        dialog = QDialog(self)
+        dialog.setWindowTitle("Выбор объекта")
+        
+        list_widget = QListWidget()
+        for obj in self.objects:
+            list_widget.addItem(obj.name)
+            
+        btn_box = QDialogButtonBox(QDialogButtonBox.StandardButton.Ok | QDialogButtonBox.StandardButton.Cancel)
+        btn_box.accepted.connect(dialog.accept)
+        btn_box.rejected.connect(dialog.reject)
+        
+        layout = QVBoxLayout()
+        layout.addWidget(list_widget)
+        layout.addWidget(btn_box)
+        dialog.setLayout(layout)
+        
+        if dialog.exec() == QDialog.DialogCode.Accepted:
+            selected = list_widget.currentRow()
+            self.selected_object = self.objects[selected]
+            self.subobject_btn.setEnabled(True)
+            self.update_ui_state()
+
+    def select_subobject(self):
+        dialog = QDialog(self)
+        dialog.setWindowTitle("Выбор подобъекта")
+        
+        subs = self.object_controller.get_subobjects(self.selected_object.id)
+        list_widget = QListWidget()
+        for sub in subs:
+            list_widget.addItem(f"{sub.name} (макс. попыток: {sub.max_attempts})")
+            
+        btn_box = QDialogButtonBox(QDialogButtonBox.StandardButton.Ok | QDialogButtonBox.StandardButton.Cancel)
+        btn_box.accepted.connect(dialog.accept)
+        btn_box.rejected.connect(dialog.reject)
+        
+        layout = QVBoxLayout()
+        layout.addWidget(list_widget)
+        layout.addWidget(btn_box)
+        dialog.setLayout(layout)
+        
+        if dialog.exec() == QDialog.DialogCode.Accepted:
+            selected = list_widget.currentRow()
+            self.selected_subobject = subs[selected]
+            self.test_frame.setEnabled(True)
+            self.update_ui_state()
+
+    def update_ui_state(self):
+        if self.selected_object:
+            self.lbl_object.setText(self.selected_object.name)
+        if self.selected_subobject:
+            self.lbl_subobject.setText(self.selected_subobject.name)
+            attempts = f"{self.selected_subobject.current_attempts}/{self.selected_subobject.max_attempts}"
+            self.lbl_attempts.setText(attempts)
+            self.update_alarm_status()
+
+    def update_alarm_status(self):
+        color = "#ff0000" if self.selected_subobject.alarm else "#00ff00"
+        self.lbl_attempts.setStyleSheet(f"color: {color};")
 
     def create_menu(self):
         # Создаем меню
@@ -54,6 +173,21 @@ class MainWindow(QMainWindow):
         user, roles = controller.get_user_with_roles(self.user_id)
         print(f"Пользователь: {user.username}")
         print(f"Роли: {', '.join(roles)}")
+
+    def test_access(self):
+        controller = AccessController()
+        success = controller.check_access(
+            self.selected_subobject.id,
+            self.login_input.text(),
+            self.password_input.text()
+        )
+        
+        if success:
+            QMessageBox.information(self, "Успех", "Доступ разрешен!")
+        else:
+            QMessageBox.warning(self, "Ошибка", "Доступ запрещен!")
+        
+        self.update_ui_state()
 
 
 class AuthWindow(QWidget):
