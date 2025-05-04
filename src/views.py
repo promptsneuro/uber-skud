@@ -269,11 +269,49 @@ class MainWindow(QMainWindow):
             session.refresh(self.selected_subobject)
         
         if success:
-            QMessageBox.information(self, "Успех", "Доступ разрешен!")
+            self.handle_successful_access()
         else:
             QMessageBox.warning(self, "Ошибка", "Доступ запрещен!")
+            self.update_ui_state()
+
+    def handle_successful_access(self):
+        """Обработка успешного доступа"""
+        # Принудительная блокировка кнопки
+        self.test_btn.setEnabled(False)
+        QApplication.processEvents()
         
-        self.update_ui_state()
+        # Запуск таймера
+        self.timer = QTimer()
+        self.timer.setSingleShot(True) # БЕЗ НЕГО Таймер будет срабатывать бесконечно через заданный интервал, вызывая reactivate_access каждые N миллисекунд
+        self.timer.timeout.connect(self.reactivate_access)
+        self.timer.start(self.selected_subobject.auto_close_time * 1000)
+        
+        # Обновление только статуса попыток
+        self.lbl_attempts.setText(f"0/{self.selected_subobject.max_attempts}")
+        self.lbl_attempts.setStyleSheet("color: green;")
+        
+        # Показ сообщения
+        msg = QMessageBox(self)
+        msg.setWindowTitle("🚪 Доступ открыт")
+        msg.setText(
+            f"Добро пожаловать в <b>{self.selected_subobject.name}</b>!\n"
+            # f"Автозакрытие через {self.selected_subobject.auto_close_time // 60} минут"
+        )
+        msg.show()
+
+    def reactivate_access(self):
+        """Активация кнопки только по таймеру"""
+        self.test_btn.setEnabled(True)
+        
+        msg = QMessageBox(self)
+        msg.setText(
+            f"Доступ к <b>{self.selected_subobject.name}</b> закрыт!\n"
+            # "Автоматическая блокировка сработала через "
+            # f"{self.selected_subobject.auto_close_time // 60} мин."
+        )
+        msg.setWindowTitle("⏱ Время истекло")
+        msg.exec()
+
 
 class AuthWindow(QWidget):
     login_success = pyqtSignal(int)

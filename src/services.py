@@ -88,6 +88,7 @@ class AccessControlService:
         subobj.current_attempts += 1
         if subobj.current_attempts >= subobj.max_attempts:
             subobj.alarm = True
+            access_log.action = "alarm_activated"
         self.session.add(access_log)
         self.session.commit()
         return False
