@@ -1,4 +1,4 @@
-from sqlalchemy import create_engine, Column, Integer, String, Boolean, ForeignKey, CheckConstraint
+from sqlalchemy import create_engine, Column, Integer, String, Boolean, ForeignKey, CheckConstraint, DateTime
 from sqlalchemy.ext.declarative import declarative_base
 from sqlalchemy.orm import relationship, sessionmaker, Mapped, mapped_column
 
@@ -57,6 +57,8 @@ class SubObject(Base):
     current_attempts: Mapped[int] = mapped_column(default=0)
     alarm: Mapped[bool] = mapped_column(default=False)
     auto_close_time = Column(Integer, default=300)  # 5 минут в секундах
+    is_open = Column(Boolean, default=False)
+    open_until = Column(DateTime)
 
 # Создаем движок и сессию
 engine = create_engine('sqlite:///access_control.db')

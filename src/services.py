@@ -1,6 +1,6 @@
 from sqlalchemy.orm import Session
 from models import User, Role, SessionLocal ,AccessLog, UserRole, Object, SubObject
-from datetime import datetime
+from datetime import datetime, timedelta
 
 class AuthService:
     def __init__(self):
@@ -58,6 +58,10 @@ class AccessControlService:
 
     def check_access(self, subobject_id: int, credentials: dict) -> bool:
         subobj = self.session.query(SubObject).get(subobject_id)
+
+        if subobj.is_open:
+            return False
+
         access_log = AccessLog(
             user_id=0,
             object_id=subobj.object_id if subobj else 0,
@@ -82,6 +86,8 @@ class AccessControlService:
             access_log.success = True
             access_log.user_id = user.id
             self.session.add(access_log)
+            subobj.is_open = True
+            subobj.open_until = datetime.now() + timedelta(seconds=subobj.auto_close_time)
             self.session.commit()
             return True
         

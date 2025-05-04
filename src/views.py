@@ -7,9 +7,10 @@ from PyQt6.QtWidgets import (QApplication, QMainWindow, QLabel, QVBoxLayout, QWi
 from PyQt6.QtCore import Qt, pyqtSignal, QTimer
 from PyQt6.QtGui import QIcon, QAction
 from controllers import UserController, AccessController, ObjectController
-from models import SessionLocal, AccessLog
+from models import SessionLocal, AccessLog, SubObject
 import datetime
 from icecream import ic
+from functools import partial
 
 def show_error(message):
     QMessageBox.critical(None, "Ошибка", message)
@@ -52,6 +53,34 @@ class MainWindow(QMainWindow):
         self.is_admin = False
         self.check_user_roles()
         self.init_alarm_ui()
+
+        self.timers = {}
+        self.load_open_subobjects()
+
+    def load_open_subobjects(self):
+        session = SessionLocal()
+        open_subs = session.query(SubObject).filter(
+            SubObject.is_open == True,
+            SubObject.open_until > datetime.datetime.now()
+        ).all()
+        
+        for sub in open_subs:
+            self.start_auto_close_timer(sub.id, sub.auto_close_time)
+
+    def start_auto_close_timer(self, sub_id, delay):
+        timer = QTimer()
+        timer.setSingleShot(True)
+        timer.timeout.connect(lambda: self.close_subobject(sub_id))
+        timer.start(delay * 1000)
+        self.timers[sub_id] = timer
+
+    def close_subobject(self, sub_id):
+        session = SessionLocal()
+        sub = session.query(SubObject).get(sub_id)
+        sub.is_open = False
+        session.commit()
+        self.timers.pop(sub_id, None)
+        self.reactivate_access(sub)
 
     def init_ui(self):
         self.setWindowTitle("Access Control System")
@@ -235,7 +264,8 @@ class MainWindow(QMainWindow):
         else:
             self.alarm_label.hide()
             self.reset_btn.hide()
-            self.test_btn.setEnabled(True)
+            is_open = self.selected_subobject.is_open
+            self.test_btn.setEnabled(not is_open)
 
     def play_alarm_sound(self):
         # Для воспроизведения звука
@@ -277,13 +307,13 @@ class MainWindow(QMainWindow):
     def handle_successful_access(self):
         """Обработка успешного доступа"""
         # Принудительная блокировка кнопки
-        self.test_btn.setEnabled(False)
+        self.test_btn.setEnabled(not self.selected_subobject.is_open)
         QApplication.processEvents()
         
         # Запуск таймера
         self.timer = QTimer()
         self.timer.setSingleShot(True) # БЕЗ НЕГО Таймер будет срабатывать бесконечно через заданный интервал, вызывая reactivate_access каждые N миллисекунд
-        self.timer.timeout.connect(self.reactivate_access)
+        self.timer.timeout.connect(partial(self.reactivate_access, self.selected_subobject))
         self.timer.start(self.selected_subobject.auto_close_time * 1000)
         
         # Обновление только статуса попыток
@@ -299,13 +329,13 @@ class MainWindow(QMainWindow):
         )
         msg.show()
 
-    def reactivate_access(self):
+    def reactivate_access(self, selected_subobject: SubObject):
         """Активация кнопки только по таймеру"""
-        self.test_btn.setEnabled(True)
+        self.test_btn.setEnabled(not selected_subobject.is_open)
         
         msg = QMessageBox(self)
         msg.setText(
-            f"Доступ к <b>{self.selected_subobject.name}</b> закрыт!\n"
+            f"Доступ к <b>{selected_subobject.name}</b> закрыт!\n"
             # "Автоматическая блокировка сработала через "
             # f"{self.selected_subobject.auto_close_time // 60} мин."
         )
