@@ -58,7 +58,18 @@ class AccessControlService:
 
     def check_access(self, subobject_id: int, credentials: dict) -> bool:
         subobj = self.session.query(SubObject).get(subobject_id)
+        access_log = AccessLog(
+            user_id=0,
+            object_id=subobj.object_id if subobj else 0,
+            subobject_id=subobject_id,
+            action="access_attempt",
+            timestamp=datetime.now(),
+            success=False
+        )
+
         if subobj.alarm:
+            self.session.add(access_log)
+            self.session.commit()
             return False
             
         user = self.session.query(User).filter(
@@ -68,12 +79,16 @@ class AccessControlService:
         
         if user:
             subobj.current_attempts = 0
+            access_log.success = True
+            access_log.user_id = user.id
+            self.session.add(access_log)
             self.session.commit()
             return True
         
         subobj.current_attempts += 1
         if subobj.current_attempts >= subobj.max_attempts:
             subobj.alarm = True
+        self.session.add(access_log)
         self.session.commit()
         return False
 

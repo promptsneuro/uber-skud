@@ -4,10 +4,12 @@ from PyQt6.QtWidgets import (QApplication, QMainWindow, QLabel, QVBoxLayout, QWi
     QLineEdit, QPushButton, QLabel, QCheckBox, QSizePolicy,
     QMessageBox, QStyle, QDialog, QComboBox, QFrame, QFormLayout, QGroupBox, QListWidget, QDialogButtonBox
 )
-from PyQt6.QtCore import Qt, pyqtSignal
+from PyQt6.QtCore import Qt, pyqtSignal, QTimer
 from PyQt6.QtGui import QIcon, QAction
 from controllers import UserController, AccessController, ObjectController
-from models import SessionLocal
+from models import SessionLocal, AccessLog
+import datetime
+from icecream import ic
 
 def show_error(message):
     QMessageBox.critical(None, "Ошибка", message)
@@ -149,9 +151,14 @@ class MainWindow(QMainWindow):
         
         if dialog.exec() == QDialog.DialogCode.Accepted:
             selected = list_widget.currentRow()
-            self.selected_object = self.objects[selected]
-            self.subobject_btn.setEnabled(True)
-            self.update_ui_state()
+            
+            # Проверка корректности выбранного индекса
+            if 0 <= selected < len(self.objects):
+                self.selected_object = self.objects[selected]
+                self.subobject_btn.setEnabled(True)
+                self.update_ui_state()
+            else:
+                return
 
     def select_subobject(self):
         dialog = QDialog(self)
@@ -173,9 +180,12 @@ class MainWindow(QMainWindow):
         
         if dialog.exec() == QDialog.DialogCode.Accepted:
             selected = list_widget.currentRow()
-            self.selected_subobject = subs[selected]
-            self.test_frame.setEnabled(True)
-            self.update_ui_state()
+            if 0 <= selected < len(subs):
+                self.selected_subobject = subs[selected]
+                self.test_frame.setEnabled(True)
+                self.update_ui_state()
+            else:
+                return
 
     def update_ui_state(self):
         if self.selected_object:
@@ -227,7 +237,6 @@ class MainWindow(QMainWindow):
             self.reset_btn.hide()
             self.test_btn.setEnabled(True)
 
-    # TODO: Добавить директорию со звуками тревоги на выбор, а также возможность воспроизводить их
     def play_alarm_sound(self):
         # Для воспроизведения звука
         QSound.play("alarm.wav")
@@ -243,8 +252,8 @@ class MainWindow(QMainWindow):
     #     """Получаем и выводим роли пользователя"""
     #     controller = UserController()
     #     user, roles = controller.get_user_with_roles(self.user_id)
-    #     print(f"Пользователь: {user.username}")
-    #     print(f"Роли: {', '.join(roles)}")
+    #     ic(f"Пользователь: {user.username}")
+    #     ic(f"Роли: {', '.join(roles)}")
 
     def test_access(self):
         controller = AccessController()
@@ -265,7 +274,6 @@ class MainWindow(QMainWindow):
             QMessageBox.warning(self, "Ошибка", "Доступ запрещен!")
         
         self.update_ui_state()
-
 
 class AuthWindow(QWidget):
     login_success = pyqtSignal(int)
@@ -309,11 +317,13 @@ class AuthWindow(QWidget):
         self.login_username = QLineEdit()
         self.login_username.setClearButtonEnabled(True)
         self.login_username.setPlaceholderText("Имя пользователя")
+        self.login_username.setText("weefsdxcfsd1A+")
         
         self.login_password = QLineEdit()
         self.login_password.setClearButtonEnabled(True)
         self.login_password.setPlaceholderText("Пароль")
         self.login_password.setEchoMode(QLineEdit.EchoMode.Password)
+        self.login_password.setText("weefsdxcfsd1A+")
         
         self.login_btn = QPushButton("Войти")
         self.login_btn.clicked.connect(self.handle_login)
