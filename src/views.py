@@ -401,11 +401,11 @@ class AuthWindow(QWidget):
         
         user = self.controller.authenticate_user(username, password)
         if user:
-            self.controller.add_access_log(user.id, "login_success")
+            self.controller.add_access_log(user.id, "login_success", True)
             self.login_success.emit(user.id)
             self.close()
         else:
-            self.controller.add_access_log(0, "login_failed")
+            self.controller.add_access_log(0, "login_failed", False)
             show_error("Неверные учетные данные")
 
     def handle_register(self):

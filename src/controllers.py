@@ -19,9 +19,9 @@ class UserController:
         session.close()
         return user
 
-    def add_access_log(self, user_id: int, action: str):
+    def add_access_log(self, user_id: int, action: str, success: bool):
         session = SessionLocal()
-        access_log = AccessLog(user_id=user_id, action=action, timestamp=str(datetime.datetime.now()))
+        access_log = AccessLog(user_id=user_id, action=action, timestamp=str(datetime.datetime.now()), success=success)
         session.add(access_log)
         session.commit()
         session.close()
