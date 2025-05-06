@@ -34,24 +34,13 @@ class MainWindow(QMainWindow):
         self.setWindowTitle("Access Control System")
         self.setGeometry(100, 100, 800, 600)
 
-        # Создаем центральный виджет и макет
-        central_widget = QWidget()
-        layout = QVBoxLayout(central_widget)
-
-        # Добавляем метку в макет
-        label = QLabel("Welcome to the Access Control System")
-        layout.addWidget(label)
-
-        self.setCentralWidget(central_widget)
-
         # Создаем меню
         self.init_ui()
         self.create_menu()
         self.load_objects()
         self.update_ui_state()
 
-        self.is_admin = False
-        self.check_user_roles()
+        self.is_admin = self.check_user_roles()
         self.init_alarm_ui()
 
         self.timers = {}
@@ -83,15 +72,15 @@ class MainWindow(QMainWindow):
         self.reactivate_access(sub)
 
     def init_ui(self):
-        self.setWindowTitle("Access Control System")
-        self.setGeometry(100, 100, 800, 600)
-        
-        main_widget = QWidget()
-        self.setCentralWidget(main_widget)
-        
-        # Основной макет
-        layout = QVBoxLayout()
-        main_widget.setLayout(layout)
+        # Создаем центральный виджет и макет
+        central_widget = QWidget()
+        layout = QVBoxLayout(central_widget)
+
+        # Добавляем метку в макет
+        # label = QLabel("Welcome to the Access Control System")
+        # layout.addWidget(label)
+
+        self.setCentralWidget(central_widget)
         
         # Панель выбора объектов
         self.object_btn = QPushButton("Выбрать объект")
@@ -148,10 +137,8 @@ class MainWindow(QMainWindow):
     def create_menu(self):
         # Создаем меню
         menu_bar = self.menuBar()
-
         # Создаем меню "File"
         file_menu = menu_bar.addMenu("File")
-
         # Создаем действия для меню "File"
         exit_action = QAction("Exit", self)
         exit_action.triggered.connect(self.close)
@@ -162,59 +149,18 @@ class MainWindow(QMainWindow):
         self.objects = self.object_controller.get_objects()
 
     def select_object(self):
-        dialog = QDialog(self)
-        dialog.setWindowTitle("Выбор объекта")
-        
-        list_widget = QListWidget()
-        for obj in self.objects:
-            list_widget.addItem(obj.name)
-            
-        btn_box = QDialogButtonBox(QDialogButtonBox.StandardButton.Ok | QDialogButtonBox.StandardButton.Cancel)
-        btn_box.accepted.connect(dialog.accept)
-        btn_box.rejected.connect(dialog.reject)
-        
-        layout = QVBoxLayout()
-        layout.addWidget(list_widget)
-        layout.addWidget(btn_box)
-        dialog.setLayout(layout)
-        
+        dialog = ObjectSelectionDialog(self, self.objects)
         if dialog.exec() == QDialog.DialogCode.Accepted:
-            selected = list_widget.currentRow()
-            
-            # Проверка корректности выбранного индекса
-            if 0 <= selected < len(self.objects):
-                self.selected_object = self.objects[selected]
-                self.subobject_btn.setEnabled(True)
-                self.update_ui_state()
-            else:
-                return
+            self.selected_object = dialog.selected_object
+            self.subobject_btn.setEnabled(True)
+            self.update_ui_state()
 
     def select_subobject(self):
-        dialog = QDialog(self)
-        dialog.setWindowTitle("Выбор подобъекта")
-        
-        subs = self.object_controller.get_subobjects(self.selected_object.id)
-        list_widget = QListWidget()
-        for sub in subs:
-            list_widget.addItem(f"{sub.name} (макс. попыток: {sub.max_attempts})")
-            
-        btn_box = QDialogButtonBox(QDialogButtonBox.StandardButton.Ok | QDialogButtonBox.StandardButton.Cancel)
-        btn_box.accepted.connect(dialog.accept)
-        btn_box.rejected.connect(dialog.reject)
-        
-        layout = QVBoxLayout()
-        layout.addWidget(list_widget)
-        layout.addWidget(btn_box)
-        dialog.setLayout(layout)
-        
+        dialog = SubobjectSelectionDialog(self, self.selected_object.id)
         if dialog.exec() == QDialog.DialogCode.Accepted:
-            selected = list_widget.currentRow()
-            if 0 <= selected < len(subs):
-                self.selected_subobject = subs[selected]
-                self.test_frame.setEnabled(True)
-                self.update_ui_state()
-            else:
-                return
+            self.selected_subobject = dialog.selected_subobject
+            self.test_frame.setEnabled(True)
+            self.update_ui_state()
 
     def update_ui_state(self):
         if self.selected_object:
@@ -251,7 +197,7 @@ class MainWindow(QMainWindow):
     def check_user_roles(self):
         controller = UserController()
         _, roles = controller.get_user_with_roles(self.user_id)
-        self.is_admin = "admin" in roles
+        return "admin" in roles
 
     def update_alarm_status(self):
         color = "#ff0000" if self.selected_subobject.alarm else "#00ff00"
@@ -342,6 +288,67 @@ class MainWindow(QMainWindow):
         msg.setWindowTitle("⏱ Время истекло")
         msg.exec()
 
+class ObjectSelectionDialog(QDialog):
+    def __init__(self, parent, objects):
+        super().__init__(parent)
+        self.setWindowTitle("Выбор объекта")
+        self.objects = objects
+        self.selected_object = None
+
+        self.init_ui()
+
+    def init_ui(self):
+        list_widget = QListWidget()
+        for obj in self.objects:
+            list_widget.addItem(obj.name)
+
+        btn_box = QDialogButtonBox(QDialogButtonBox.StandardButton.Ok | QDialogButtonBox.StandardButton.Cancel)
+        btn_box.accepted.connect(self.accept)
+        btn_box.rejected.connect(self.reject)
+
+        layout = QVBoxLayout()
+        layout.addWidget(list_widget)
+        layout.addWidget(btn_box)
+        self.setLayout(layout)
+
+    def accept(self):
+        selected = self.layout().itemAt(0).widget().currentRow()
+        if 0 <= selected < len(self.objects):
+            self.selected_object = self.objects[selected]
+        super().accept()
+
+class SubobjectSelectionDialog(QDialog):
+    def __init__(self, parent, object_id):
+        super().__init__(parent)
+        self.setWindowTitle("Выбор подобъекта")
+        self.object_id = object_id
+        self.selected_subobject = None
+
+        self.init_ui()
+
+    def init_ui(self):
+        object_controller = ObjectController()
+        subs = object_controller.get_subobjects(self.object_id)
+        list_widget = QListWidget()
+        for sub in subs:
+            list_widget.addItem(f"{sub.name} (макс. попыток: {sub.max_attempts})")
+
+        btn_box = QDialogButtonBox(QDialogButtonBox.StandardButton.Ok | QDialogButtonBox.StandardButton.Cancel)
+        btn_box.accepted.connect(self.accept)
+        btn_box.rejected.connect(self.reject)
+
+        layout = QVBoxLayout()
+        layout.addWidget(list_widget)
+        layout.addWidget(btn_box)
+        self.setLayout(layout)
+
+    def accept(self):
+        selected = self.layout().itemAt(0).widget().currentRow()
+        object_controller = ObjectController()
+        subs = object_controller.get_subobjects(self.object_id)
+        if 0 <= selected < len(subs):
+            self.selected_subobject = subs[selected]
+        super().accept()
 
 class AuthWindow(QWidget):
     login_success = pyqtSignal(int)

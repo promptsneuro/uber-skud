@@ -1,7 +1,7 @@
 from sqlalchemy.orm import Session
 from models import User, Role, SessionLocal ,AccessLog, UserRole, Object, SubObject
 from datetime import datetime, timedelta
-
+from icecream import ic 
 class AuthService:
     def __init__(self):
         self.session = SessionLocal()
@@ -29,12 +29,10 @@ class AuthService:
         self.session.add(access_log)
         self.session.commit()
         self.session.close()
-        
-    def get_user_roles(self, user_id: int):
-        return self.session.query(UserRole).filter_by(user_id=user_id).all()
 
     def get_user_roles(self, user_id: int) -> list[str]:
         """Получаем роли пользователя по его ID"""
+        ic('lol')
         roles = self.session.query(Role.name).join(UserRole).filter(
             UserRole.user_id == user_id
         ).all()
