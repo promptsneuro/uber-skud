@@ -2,6 +2,7 @@ from sqlalchemy.orm import Session
 from models import User, Role, AccessLog, SessionLocal, Object, SubObject
 from services import AuthService, ObjectService, AccessControlService
 import datetime
+from icecream import ic
 
 class UserController:
     def __init__(self):
@@ -57,6 +58,12 @@ class AccessController:
         return self.access_service.check_access(
             subobject_id,
             {'login': login, 'password': password}
+        )
+    
+    def check_access_voice(self, subobject_id: int, voice_file: str) -> bool:
+        return self.access_service.check_access_voice(
+            subobject_id,
+            voice_file
         )
 
     def reset_alarm(self, subobject_id: int):

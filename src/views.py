@@ -2,7 +2,7 @@ import sys
 from PyQt6.QtWidgets import (QApplication, QMainWindow, QLabel, QVBoxLayout, QWidget, QMenuBar,
     QWidget, QStackedWidget, QVBoxLayout, QHBoxLayout,
     QLineEdit, QPushButton, QLabel, QCheckBox, QSizePolicy,
-    QMessageBox, QStyle, QDialog, QComboBox, QFrame, QFormLayout, QGroupBox, QListWidget, QDialogButtonBox
+    QMessageBox, QStyle, QDialog, QComboBox, QFrame, QFormLayout, QGroupBox, QListWidget, QDialogButtonBox, QFileDialog
 )
 from PyQt6.QtCore import Qt, pyqtSignal, QTimer
 from PyQt6.QtGui import QIcon, QAction
@@ -45,6 +45,8 @@ class MainWindow(QMainWindow):
 
         self.timers = {}
         self.load_open_subobjects()
+        self.access_type = 'Пароль'
+        self.access_types = {1: 'Пароль', 2: 'Голос', 3: 'QR-код', 4: 'Код из почты'}
 
     def load_open_subobjects(self):
         session = SessionLocal()
@@ -58,7 +60,7 @@ class MainWindow(QMainWindow):
 
     def start_auto_close_timer(self, sub_id, delay):
         timer = QTimer()
-        timer.setSingleShot(True)
+        timer.setSingleShot(True)  # БЕЗ НЕГО Таймер будет срабатывать бесконечно через заданный интервал, вызывая reactivate_access каждые N миллисекунд
         timer.timeout.connect(lambda: self.close_subobject(sub_id))
         timer.start(delay * 1000)
         self.timers[sub_id] = timer
@@ -100,39 +102,105 @@ class MainWindow(QMainWindow):
 
     def init_test_frame(self):
         layout = QFormLayout()
+
+        hbox = QHBoxLayout()
+        button1 = QPushButton("Пароль")
+        button2 = QPushButton("Голос")
+        button3 = QPushButton("QR-код")
+        button4 = QPushButton("Код из почты")
+        hbox.addWidget(button1)
+        hbox.addWidget(button2)
+        hbox.addWidget(button3)
+        hbox.addWidget(button4)
+
         
         self.lbl_object = QLabel("Не выбрано")
         self.lbl_subobject = QLabel("Не выбрано")
         self.lbl_attempts = QLabel("0/0")
+
+        self.stacked_widget = QStackedWidget()
+
+        # Создаем страницы
+        self.password_page = self.create_password_page()
+        self.voice_page = self.create_voice_page()
+        self.qr_code_page = self.create_qr_code_page()
+        self.email_code_page = self.create_email_code_page()
+
+        self.stacked_widget.addWidget(self.password_page)
+        self.stacked_widget.addWidget(self.voice_page)
+        self.stacked_widget.addWidget(self.qr_code_page)
+        self.stacked_widget.addWidget(self.email_code_page)
+        button1.clicked.connect(lambda: self.stacked_widget.setCurrentIndex(0))
+        button2.clicked.connect(lambda: self.stacked_widget.setCurrentIndex(1))
+        button3.clicked.connect(lambda: self.stacked_widget.setCurrentIndex(2))
+        button4.clicked.connect(lambda: self.stacked_widget.setCurrentIndex(3))
         
+        self.test_btn = QPushButton("Проверить доступ")
+        self.test_btn.clicked.connect(self.test_access)
+        
+        layout.addRow("Выберите тип входа:", hbox)
+        layout.addRow("Объект:", self.lbl_object)
+        layout.addRow("Подобъект:", self.lbl_subobject)
+        layout.addRow("Попытки:", self.lbl_attempts)
+        layout.addRow(self.stacked_widget)
+        layout.addRow(self.test_btn)
+        
+        self.test_frame.setLayout(layout)
+        self.test_frame.setEnabled(False)
+
+    def create_password_page(self):
+        page = QWidget()
+        layout = QFormLayout()
+
         self.login_input = QLineEdit()
         self.login_input.setClearButtonEnabled(True)
         self.password_input = QLineEdit()
         self.password_input.setEchoMode(QLineEdit.EchoMode.Password)
         self.password_input.setClearButtonEnabled(True)
-        self.toggle_password_action = QAction(self.style().standardIcon(QStyle.StandardPixmap.SP_DialogApplyButton), "Показать пароль", self.password_input
-        )
+        self.toggle_password_action = QAction(self.style().standardIcon(QStyle.StandardPixmap.SP_DialogApplyButton), "Показать пароль", self.password_input)
 
         self.toggle_password_action.triggered.connect(
                 lambda: toggle_password_visibility(self.password_input)
         )
         self.password_input.addAction(
-                self.toggle_password_action, 
+                self.toggle_password_action,
                 QLineEdit.ActionPosition.TrailingPosition
         )
-        
-        self.test_btn = QPushButton("Проверить доступ")
-        self.test_btn.clicked.connect(self.test_access)
-        
-        layout.addRow("Объект:", self.lbl_object)
-        layout.addRow("Подобъект:", self.lbl_subobject)
-        layout.addRow("Попытки:", self.lbl_attempts)
+
         layout.addRow("Логин:", self.login_input)
         layout.addRow("Пароль:", self.password_input)
-        layout.addRow(self.test_btn)
-        
-        self.test_frame.setLayout(layout)
-        self.test_frame.setEnabled(False)
+
+        page.setLayout(layout)
+        return page
+
+    def create_voice_page(self):
+        page = QWidget()
+        layout = QVBoxLayout()
+        self.voice_button = QPushButton('Загрузить голос', self)
+        self.voice_button.clicked.connect(self.select_file)
+
+        self.voice_field = QLineEdit(self)
+        self.voice_field.setPlaceholderText('Загрузите голос, чтоб войти.')
+        self.voice_field.setClearButtonEnabled(True)
+
+        layout.addWidget(self.voice_field)
+        layout.addWidget(self.voice_button)
+        page.setLayout(layout)
+        return page
+
+    def create_qr_code_page(self):
+        page = QWidget()
+        layout = QVBoxLayout()
+        layout.addWidget(QLabel("Страница для ввода QR-кода"))
+        page.setLayout(layout)
+        return page
+
+    def create_email_code_page(self):
+        page = QWidget()
+        layout = QVBoxLayout()
+        layout.addWidget(QLabel("Страница для ввода кода из почты"))
+        page.setLayout(layout)
+        return page
 
     def create_menu(self):
         # Создаем меню
@@ -233,12 +301,34 @@ class MainWindow(QMainWindow):
 
     def test_access(self):
         controller = AccessController()
-        success = controller.check_access(
-            self.selected_subobject.id,
-            self.login_input.text(),
-            self.password_input.text()
-        )
 
+        current_index = self.stacked_widget.currentIndex()
+        match current_index:
+            case 0:
+                # Для обработки страницы "Пароль"
+                success = controller.check_access(
+                    self.selected_subobject.id,
+                    self.login_input.text(),
+                    self.password_input.text()
+                )
+            case 1:
+                try:
+                    success = controller.check_access_voice(
+                        self.selected_subobject.id,
+                        self.voice_field.text()
+                    )
+                except Exception as e:
+                    show_error(str(e))
+                    success = None
+            case 2:
+                # Для обработки страницы "QR-код"
+                success = None
+            case 3:
+                # Для обработки страницы "Код из почты"
+                success = None
+            case _:
+                ic("Неизвестная страница")
+                # Для обработки неизвестной страницы
         # Обновляем объект из БД
         with SessionLocal() as session:
             self.selected_subobject = session.merge(self.selected_subobject)
@@ -246,9 +336,17 @@ class MainWindow(QMainWindow):
         
         if success:
             self.handle_successful_access()
+            self.login_input.clear()
+            self.password_input.clear()
+            self.voice_field.clear()
         else:
             QMessageBox.warning(self, "Ошибка", "Доступ запрещен!")
             self.update_ui_state()
+
+    def select_file(self):
+        file_name, _ = QFileDialog.getOpenFileName(self, "Выберите файл OGG", "", "OGG Файлы (*.ogg);;Все Файлы (*)")
+        if file_name:
+            self.voice_field.setText(file_name)
 
     def handle_successful_access(self):
         """Обработка успешного доступа"""
@@ -257,11 +355,8 @@ class MainWindow(QMainWindow):
         QApplication.processEvents()
         
         # Запуск таймера
-        self.timer = QTimer()
-        self.timer.setSingleShot(True) # БЕЗ НЕГО Таймер будет срабатывать бесконечно через заданный интервал, вызывая reactivate_access каждые N миллисекунд
-        self.timer.timeout.connect(partial(self.reactivate_access, self.selected_subobject))
-        self.timer.start(self.selected_subobject.auto_close_time * 1000)
-        
+        self.start_auto_close_timer( self.selected_subobject.id,  self.selected_subobject.auto_close_time)
+
         # Обновление только статуса попыток
         self.lbl_attempts.setText(f"0/{self.selected_subobject.max_attempts}")
         self.lbl_attempts.setStyleSheet("color: green;")
@@ -277,7 +372,9 @@ class MainWindow(QMainWindow):
 
     def reactivate_access(self, selected_subobject: SubObject):
         """Активация кнопки только по таймеру"""
-        self.test_btn.setEnabled(not selected_subobject.is_open)
+        if self.selected_subobject:
+            if self.selected_subobject.id == selected_subobject.id:
+                 self.test_btn.setEnabled(not selected_subobject.is_open)
         
         msg = QMessageBox(self)
         msg.setText(
