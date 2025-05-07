@@ -13,6 +13,7 @@ class User(Base):
     is_active = Column(Boolean, default=True)
     roles = relationship("Role", secondary="user_roles")
     logs = relationship("AccessLog", back_populates="user")
+    qr_data: Mapped[list["QRData"]] = relationship("QRData", back_populates="user")
 
 class Role(Base):
     __tablename__ = 'roles'
@@ -59,6 +60,13 @@ class SubObject(Base):
     auto_close_time = Column(Integer, default=300)  # 5 минут в секундах
     is_open = Column(Boolean, default=False)
     open_until = Column(DateTime)
+
+class QRData(Base):
+    __tablename__ = 'qr_data'
+    id = Column(Integer, primary_key=True, index=True)
+    user_id = Column(Integer, ForeignKey('users.id'), nullable=False)
+    data = Column(String, nullable=False)
+    user = relationship("User", back_populates="qr_data")
 
 # Создаем движок и сессию
 engine = create_engine('sqlite:///access_control.db')

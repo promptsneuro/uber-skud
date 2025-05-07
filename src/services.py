@@ -1,5 +1,5 @@
 from sqlalchemy.orm import Session
-from models import User, Role, SessionLocal ,AccessLog, UserRole, Object, SubObject
+from models import User, Role, SessionLocal ,AccessLog, UserRole, Object, SubObject, QRData
 from datetime import datetime, timedelta
 from icecream import ic
 
@@ -7,6 +7,9 @@ import numpy as np
 from scipy.spatial.distance import euclidean
 from pydub import AudioSegment
 import os
+
+from PIL import Image
+from pyzbar.pyzbar import decode
 
 class AuthService:
     def __init__(self):
@@ -177,6 +180,61 @@ class AccessControlService:
                 if distance <= threshold:
                     results.append(filename)
         return results
+
+    def check_access_qr(self, subobject_id: int, qr_file: str) -> bool:
+        subobj = self.session.query(SubObject).get(subobject_id)
+
+        if subobj.is_open:
+            return False
+
+        access_log = AccessLog(
+            user_id=0,
+            object_id=subobj.object_id if subobj else 0,
+            subobject_id=subobject_id,
+            action="access_attempt_QR",
+            timestamp=datetime.now(),
+            success=False
+        )
+
+        if subobj.alarm:
+            self.session.add(access_log)
+            self.session.commit()
+            return False
+            
+        scan_qr_data = self.scan_qr(qr_file)
+        ic(scan_qr_data)
+        db_qr_data = None
+        if scan_qr_data:
+            db_qr_data = self.session.query(QRData).filter(
+             QRData.data == scan_qr_data
+             ).first()
+        
+        if db_qr_data:
+            subobj.current_attempts = 0
+            access_log.success = True
+            access_log.user_id = db_qr_data.user_id
+            self.session.add(access_log)
+            subobj.is_open = True
+            subobj.open_until = datetime.now() + timedelta(seconds=subobj.auto_close_time)
+            self.session.commit()
+            return True
+        
+        subobj.current_attempts += 1
+        if subobj.current_attempts >= subobj.max_attempts:
+            subobj.alarm = True
+            access_log.action = "alarm_activated"
+        self.session.add(access_log)
+        self.session.commit()
+        return False
+
+    def scan_qr(self, qr_file_name: str):
+        img = Image.open(qr_file_name)
+        decoded_objects = decode(img)
+        if decoded_objects:
+            for obj in decoded_objects:
+                return obj.data.decode("utf-8")
+            else:
+                return False
 
     def reset_alarm(self, subobject_id: int):
         subobj = self.session.query(SubObject).get(subobject_id)

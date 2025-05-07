@@ -65,6 +65,12 @@ class AccessController:
             subobject_id,
             voice_file
         )
+    
+    def check_access_qr(self, subobject_id: int, qr_file: str) -> bool:
+        return self.access_service.check_access_qr(
+            subobject_id,
+            qr_file
+        )
 
     def reset_alarm(self, subobject_id: int):
         self.access_service = AccessControlService()

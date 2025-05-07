@@ -2,7 +2,7 @@ import sys
 from PyQt6.QtWidgets import (QApplication, QMainWindow, QLabel, QVBoxLayout, QWidget, QMenuBar,
     QWidget, QStackedWidget, QVBoxLayout, QHBoxLayout,
     QLineEdit, QPushButton, QLabel, QCheckBox, QSizePolicy,
-    QMessageBox, QStyle, QDialog, QComboBox, QFrame, QFormLayout, QGroupBox, QListWidget, QDialogButtonBox, QFileDialog
+    QMessageBox, QStyle, QDialog, QComboBox, QFrame, QFormLayout, QGroupBox, QListWidget, QDialogButtonBox, QFileDialog, QInputDialog
 )
 from PyQt6.QtCore import Qt, pyqtSignal, QTimer
 from PyQt6.QtGui import QIcon, QAction
@@ -11,6 +11,8 @@ from models import SessionLocal, AccessLog, SubObject
 import datetime
 from icecream import ic
 from functools import partial
+
+import qrcode
 
 def show_error(message):
     QMessageBox.critical(None, "Ошибка", message)
@@ -176,8 +178,9 @@ class MainWindow(QMainWindow):
     def create_voice_page(self):
         page = QWidget()
         layout = QVBoxLayout()
+
         self.voice_button = QPushButton('Загрузить голос', self)
-        self.voice_button.clicked.connect(self.select_file)
+        self.voice_button.clicked.connect(self.select_voice_file)
 
         self.voice_field = QLineEdit(self)
         self.voice_field.setPlaceholderText('Загрузите голос, чтоб войти.')
@@ -185,13 +188,23 @@ class MainWindow(QMainWindow):
 
         layout.addWidget(self.voice_field)
         layout.addWidget(self.voice_button)
+
         page.setLayout(layout)
         return page
 
     def create_qr_code_page(self):
         page = QWidget()
         layout = QVBoxLayout()
-        layout.addWidget(QLabel("Страница для ввода QR-кода"))
+
+        self.qr_button = QPushButton('Сканировать QR-код', self)
+        self.qr_button.clicked.connect(self.select_qr_file)
+
+        self.qr_field = QLineEdit(self)
+        self.qr_field.setPlaceholderText('Просканируйте QR-код, чтоб войти.')
+        self.qr_field.setClearButtonEnabled(True)
+
+        layout.addWidget(self.qr_field)
+        layout.addWidget(self.qr_button)
         page.setLayout(layout)
         return page
 
@@ -211,6 +224,10 @@ class MainWindow(QMainWindow):
         exit_action = QAction("Exit", self)
         exit_action.triggered.connect(self.close)
         file_menu.addAction(exit_action)
+
+        qr_code_gen_action = QAction("Сгенерировать QR-код", self)
+        qr_code_gen_action.triggered.connect(self.generate_qr)
+        menu_bar.addAction(qr_code_gen_action)
 
     def load_objects(self):
         self.object_controller = ObjectController()
@@ -292,6 +309,55 @@ class MainWindow(QMainWindow):
         self.selected_subobject.current_attempts = 0
         self.update_ui_state()
 
+    def generate_qr(self):
+        # Ввод данных для QR-кода
+        data, ok = QInputDialog.getText(self, 'Ввод данных для генерации QR-кода', 'Введите данные для кодирования:')
+        if not ok or not data:
+           show_error('Ввод данных отменен или пуст')
+           return
+
+        # Ввод параметров QR-кода
+        version, ok = QInputDialog.getInt(self, 'Ввод версии', 'Введите версию (1-40):', 1, 1, 40)
+        if not ok:
+           show_error('Ввод версии отменен')
+           return
+
+        error_correction, ok = QInputDialog.getItem(self, 'Ввод уровня исправления ошибок', 'Выберите уровень исправления ошибок:', ['L', 'M', 'Q', 'H'], 0, False)
+        if not ok:
+           show_error('Ввод уровня исправления ошибок отменен')
+           return
+
+        box_size, ok = QInputDialog.getInt(self, 'Ввод размера ячейки', 'Введите размер ячейки:', 10, 1, 100)
+        if not ok:
+           show_error('Ввод размера ячейки отменен')
+           return
+
+        border, ok = QInputDialog.getInt(self, 'Ввод размера границы', 'Введите размер границы:', 4, 0, 10)
+        if not ok:
+           show_error('Ввод размера границы отменен')
+           return
+
+        # Генерация QR-кода
+        qr = qrcode.QRCode(
+            version=version,
+            error_correction=qrcode.constants.ERROR_CORRECT_L if error_correction == 'L' else
+            qrcode.constants.ERROR_CORRECT_M if error_correction == 'M' else
+            rcode.constants.ERROR_CORRECT_Q if error_correction == 'Q' else
+            qrcode.constants.ERROR_CORRECT_H,
+            box_size=box_size,
+            border=border,
+        )
+        qr.add_data(data)
+        qr.make(fit=True)
+        img = qr.make_image(fill='black', back_color='white')
+
+        # Сохранение QR-кода
+        file_name, _ = QFileDialog.getSaveFileName(self, "Сохранить QR код", "", "PNG Файлы (*.png);;Все Файлы (*)")
+        if file_name:
+            img.save(file_name)
+        else:
+            QMessageBox.warning(self, "Внимание!", 'Операция сохранения отменена')
+
     # def print_user_roles(self):
     #     """Получаем и выводим роли пользователя"""
     #     controller = UserController()
@@ -319,13 +385,20 @@ class MainWindow(QMainWindow):
                     )
                 except Exception as e:
                     show_error(str(e))
-                    success = None
+                    success = "Ошибка"
             case 2:
                 # Для обработки страницы "QR-код"
-                success = None
+                try:
+                    success = controller.check_access_qr(
+                        self.selected_subobject.id,
+                        self.qr_field.text()
+                    )
+                except Exception as e:
+                    show_error(str(e))
+                    success = "Ошибка"
             case 3:
                 # Для обработки страницы "Код из почты"
-                success = None
+                success = "Ошибка"
             case _:
                 ic("Неизвестная страница")
                 # Для обработки неизвестной страницы
@@ -335,6 +408,8 @@ class MainWindow(QMainWindow):
             session.refresh(self.selected_subobject)
         
         if success:
+            if success == "Ошибка":
+                return self.update_ui_state()
             self.handle_successful_access()
             self.login_input.clear()
             self.password_input.clear()
@@ -343,10 +418,15 @@ class MainWindow(QMainWindow):
             QMessageBox.warning(self, "Ошибка", "Доступ запрещен!")
             self.update_ui_state()
 
-    def select_file(self):
+    def select_voice_file(self):
         file_name, _ = QFileDialog.getOpenFileName(self, "Выберите файл OGG", "", "OGG Файлы (*.ogg);;Все Файлы (*)")
         if file_name:
             self.voice_field.setText(file_name)
+
+    def select_qr_file(self):
+        file_name, _ = QFileDialog.getOpenFileName(self, "Выберите файл", "", "Картинки (*.png *.xpm *.jpg *.jpeg);;Все Файлы (*)")
+        if file_name:
+            self.qr_field.setText(file_name)
 
     def handle_successful_access(self):
         """Обработка успешного доступа"""
