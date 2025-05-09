@@ -47,8 +47,6 @@ class MainWindow(QMainWindow):
 
         self.timers = {}
         self.load_open_subobjects()
-        self.access_type = 'Пароль'
-        self.access_types = {1: 'Пароль', 2: 'Голос', 3: 'QR-код', 4: 'Код из почты'}
 
     def load_open_subobjects(self):
         session = SessionLocal()
@@ -109,11 +107,11 @@ class MainWindow(QMainWindow):
         button1 = QPushButton("Пароль")
         button2 = QPushButton("Голос")
         button3 = QPushButton("QR-код")
-        button4 = QPushButton("Код из почты")
+        # button4 = QPushButton("Код из почты")
         hbox.addWidget(button1)
         hbox.addWidget(button2)
         hbox.addWidget(button3)
-        hbox.addWidget(button4)
+        # hbox.addWidget(button4)
 
         
         self.lbl_object = QLabel("Не выбрано")
@@ -126,16 +124,16 @@ class MainWindow(QMainWindow):
         self.password_page = self.create_password_page()
         self.voice_page = self.create_voice_page()
         self.qr_code_page = self.create_qr_code_page()
-        self.email_code_page = self.create_email_code_page()
+        # self.email_code_page = self.create_email_code_page()
 
         self.stacked_widget.addWidget(self.password_page)
         self.stacked_widget.addWidget(self.voice_page)
         self.stacked_widget.addWidget(self.qr_code_page)
-        self.stacked_widget.addWidget(self.email_code_page)
+        # self.stacked_widget.addWidget(self.email_code_page)
         button1.clicked.connect(lambda: self.stacked_widget.setCurrentIndex(0))
         button2.clicked.connect(lambda: self.stacked_widget.setCurrentIndex(1))
         button3.clicked.connect(lambda: self.stacked_widget.setCurrentIndex(2))
-        button4.clicked.connect(lambda: self.stacked_widget.setCurrentIndex(3))
+        # button4.clicked.connect(lambda: self.stacked_widget.setCurrentIndex(3))
         
         self.test_btn = QPushButton("Проверить доступ")
         self.test_btn.clicked.connect(self.test_access)
@@ -208,12 +206,12 @@ class MainWindow(QMainWindow):
         page.setLayout(layout)
         return page
 
-    def create_email_code_page(self):
-        page = QWidget()
-        layout = QVBoxLayout()
-        layout.addWidget(QLabel("Страница для ввода кода из почты"))
-        page.setLayout(layout)
-        return page
+    # def create_email_code_page(self):
+    #     page = QWidget()
+    #     layout = QVBoxLayout()
+    #     layout.addWidget(QLabel("Страница для ввода кода из почты"))
+    #     page.setLayout(layout)
+    #     return page
 
     def create_menu(self):
         # Создаем меню
@@ -396,9 +394,9 @@ class MainWindow(QMainWindow):
                 except Exception as e:
                     show_error(str(e))
                     success = "Ошибка"
-            case 3:
+            # case 3:
                 # Для обработки страницы "Код из почты"
-                success = "Ошибка"
+                # success = "Ошибка"
             case _:
                 ic("Неизвестная страница")
                 # Для обработки неизвестной страницы
@@ -414,6 +412,7 @@ class MainWindow(QMainWindow):
             self.login_input.clear()
             self.password_input.clear()
             self.voice_field.clear()
+            self.qr_field.clear()
         else:
             QMessageBox.warning(self, "Ошибка", "Доступ запрещен!")
             self.update_ui_state()

@@ -62,86 +62,77 @@ class AccessControlService:
     def __init__(self):
         self.session = SessionLocal()
 
-    def check_access(self, subobject_id: int, credentials: dict) -> bool:
+    def _create_access_log(self, subobject_id: int, action: str, success: bool = False) -> AccessLog:
         subobj = self.session.query(SubObject).get(subobject_id)
-
-        if subobj.is_open:
-            return False
-
-        access_log = AccessLog(
+        return AccessLog(
             user_id=0,
             object_id=subobj.object_id if subobj else 0,
             subobject_id=subobject_id,
-            action="access_attempt_password",
+            action=action,
             timestamp=datetime.now(),
-            success=False
+            success=success
         )
 
+    def _handle_successful_access(self, subobj: SubObject, access_log: AccessLog, user_id: int):
+        subobj.current_attempts = 0
+        access_log.success = True
+        access_log.user_id = user_id
+        self.session.add(access_log)
+        subobj.is_open = True
+        subobj.open_until = datetime.now() + timedelta(seconds=subobj.auto_close_time)
+        self.session.commit()
+
+    def _handle_failed_access(self, subobj: SubObject, access_log: AccessLog):
+        subobj.current_attempts += 1
+        if subobj.current_attempts >= subobj.max_attempts:
+            subobj.alarm = True
+            access_log.action = "alarm_activated"
+        self.session.add(access_log)
+        self.session.commit()
+
+    def _check_alarm_and_log(self, subobj: SubObject, access_log: AccessLog) -> bool:
         if subobj.alarm:
             self.session.add(access_log)
             self.session.commit()
             return False
-            
+        return True
+
+    def check_access(self, subobject_id: int, credentials: dict) -> bool:
+        subobj = self.session.query(SubObject).get(subobject_id)
+        if subobj.is_open:
+            return False
+
+        access_log = self._create_access_log(subobject_id, "access_attempt_password")
+        if not self._check_alarm_and_log(subobj, access_log):
+            return False
+
         user = self.session.query(User).filter(
             User.username == credentials['login'],
             User.password == credentials['password']
         ).first()
-        
+
         if user:
-            subobj.current_attempts = 0
-            access_log.success = True
-            access_log.user_id = user.id
-            self.session.add(access_log)
-            subobj.is_open = True
-            subobj.open_until = datetime.now() + timedelta(seconds=subobj.auto_close_time)
-            self.session.commit()
+            self._handle_successful_access(subobj, access_log, user.id)
             return True
-        
-        subobj.current_attempts += 1
-        if subobj.current_attempts >= subobj.max_attempts:
-            subobj.alarm = True
-            access_log.action = "alarm_activated"
-        self.session.add(access_log)
-        self.session.commit()
+
+        self._handle_failed_access(subobj, access_log)
         return False
 
     def check_access_voice(self, subobject_id: int, voice_file: str) -> bool:
         subobj = self.session.query(SubObject).get(subobject_id)
-
         if subobj.is_open:
             return False
 
-        access_log = AccessLog(
-            user_id=0,
-            object_id=subobj.object_id if subobj else 0,
-            subobject_id=subobject_id,
-            action="access_attempt_voice",
-            timestamp=datetime.now(),
-            success=False
-        )
-
-        if subobj.alarm:
-            self.session.add(access_log)
-            self.session.commit()
+        access_log = self._create_access_log(subobject_id, "access_attempt_voice")
+        if not self._check_alarm_and_log(subobj, access_log):
             return False
-            
+
         voice = self.compare_with_storage(voice_file, storage_folder="voices")
         if len(voice) == 1:
-            subobj.current_attempts = 0
-            access_log.success = True
-            access_log.user_id = int(voice[0][0])
-            self.session.add(access_log)
-            subobj.is_open = True
-            subobj.open_until = datetime.now() + timedelta(seconds=subobj.auto_close_time)
-            self.session.commit()
+            self._handle_successful_access(subobj, access_log, int(voice[0][0]))
             return True
-        
-        subobj.current_attempts += 1
-        if subobj.current_attempts >= subobj.max_attempts:
-            subobj.alarm = True
-            access_log.action = "alarm_activated"
-        self.session.add(access_log)
-        self.session.commit()
+
+        self._handle_failed_access(subobj, access_log)
         return False
 
     def load_audio(self, filename):
@@ -171,7 +162,6 @@ class AccessControlService:
         return distance
 
     def compare_with_storage(self, selected_file: str, storage_folder: str = "voices", threshold: float = 0.7):
-        ic(selected_file, storage_folder)
         results = []
         for filename in os.listdir(storage_folder):
             if filename.endswith(".ogg"):
@@ -183,48 +173,25 @@ class AccessControlService:
 
     def check_access_qr(self, subobject_id: int, qr_file: str) -> bool:
         subobj = self.session.query(SubObject).get(subobject_id)
-
         if subobj.is_open:
             return False
 
-        access_log = AccessLog(
-            user_id=0,
-            object_id=subobj.object_id if subobj else 0,
-            subobject_id=subobject_id,
-            action="access_attempt_QR",
-            timestamp=datetime.now(),
-            success=False
-        )
-
-        if subobj.alarm:
-            self.session.add(access_log)
-            self.session.commit()
+        access_log = self._create_access_log(subobject_id, "access_attempt_QR")
+        if not self._check_alarm_and_log(subobj, access_log):
             return False
-            
+
         scan_qr_data = self.scan_qr(qr_file)
-        ic(scan_qr_data)
         db_qr_data = None
         if scan_qr_data:
             db_qr_data = self.session.query(QRData).filter(
-             QRData.data == scan_qr_data
-             ).first()
-        
+                QRData.data == scan_qr_data
+            ).first()
+
         if db_qr_data:
-            subobj.current_attempts = 0
-            access_log.success = True
-            access_log.user_id = db_qr_data.user_id
-            self.session.add(access_log)
-            subobj.is_open = True
-            subobj.open_until = datetime.now() + timedelta(seconds=subobj.auto_close_time)
-            self.session.commit()
+            self._handle_successful_access(subobj, access_log, db_qr_data.user_id)
             return True
-        
-        subobj.current_attempts += 1
-        if subobj.current_attempts >= subobj.max_attempts:
-            subobj.alarm = True
-            access_log.action = "alarm_activated"
-        self.session.add(access_log)
-        self.session.commit()
+
+        self._handle_failed_access(subobj, access_log)
         return False
 
     def scan_qr(self, qr_file_name: str):
