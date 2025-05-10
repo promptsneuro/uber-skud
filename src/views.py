@@ -8,17 +8,19 @@ from PyQt6.QtCore import Qt, pyqtSignal, QTimer
 from PyQt6.QtGui import QIcon, QAction
 from controllers import UserController, AccessController, ObjectController
 from models import SessionLocal, AccessLog, SubObject
+from pydantic import ValidationError
+from schemas import LoginFormData, RegisterFormData, UserData, SubObjectData
 import datetime
 from icecream import ic
 from functools import partial
 
 import qrcode
 
-def show_error(message):
-    QMessageBox.critical(None, "Ошибка", message)
+def show_error(message, parent = None, title: str = "Ошибка"):
+    QMessageBox.critical(parent, title, message)
 
-def show_success(message):
-    QMessageBox.information(None, "Успех", message)
+def show_success(message, parent = None, title: str = "Успех"):
+    QMessageBox.information(parent, title, message)
 
 def toggle_password_visibility(field):
     if field.echoMode() == QLineEdit.EchoMode.Password:
@@ -27,9 +29,14 @@ def toggle_password_visibility(field):
         field.setEchoMode(QLineEdit.EchoMode.Password)
 
 class MainWindow(QMainWindow):
-    def __init__(self, user_id: int):
+    def __init__(self, user_id = "asdsdasd"):
         super().__init__()
-        self.user_id = user_id
+        
+        try:
+            self.user_model = UserData(user_id=user_id)
+        except ValidationError as e:
+            return self.show_main_validation_errors(e)
+        self.user_id = self.user_model.user_id
         self.selected_object = None
         self.selected_subobject = None
 
@@ -57,6 +64,21 @@ class MainWindow(QMainWindow):
         
         for sub in open_subs:
             self.start_auto_close_timer(sub.id, sub.auto_close_time)
+        for sub in open_subs:
+            try:
+                sub_model = SubObjectModel(
+                    id=sub.id,
+                    is_open=sub.is_open,
+                    open_until=sub.open_until,
+                    auto_close_time=sub.auto_close_time,
+                    name=sub.name,
+                    current_attempts=sub.current_attempts,
+                    max_attempts=sub.max_attempts,
+                    alarm=sub.alarm
+                )
+                self.start_auto_close_timer(sub_model.id, sub_model.auto_close_time)
+            except ValidationError as e:
+                self.show_main_validation_errors(e)
 
     def start_auto_close_timer(self, sub_id, delay):
         timer = QTimer()
@@ -310,30 +332,28 @@ class MainWindow(QMainWindow):
     def generate_qr(self):
         # Ввод данных для QR-кода
         data, ok = QInputDialog.getText(self, 'Ввод данных для генерации QR-кода', 'Введите данные для кодирования:')
-        if not ok or not data:
-           show_error('Ввод данных отменен или пуст')
+        if not ok:
            return
+        if not data:
+            show_error('Данные не должны быть пустыми. Введите их для дальнейшей генерации QR-кодв')
+            return self.generate_qr()
 
         # Ввод параметров QR-кода
         version, ok = QInputDialog.getInt(self, 'Ввод версии', 'Введите версию (1-40):', 1, 1, 40)
         if not ok:
-           show_error('Ввод версии отменен')
-           return
+            return
 
         error_correction, ok = QInputDialog.getItem(self, 'Ввод уровня исправления ошибок', 'Выберите уровень исправления ошибок:', ['L', 'M', 'Q', 'H'], 0, False)
         if not ok:
-           show_error('Ввод уровня исправления ошибок отменен')
-           return
+            return
 
         box_size, ok = QInputDialog.getInt(self, 'Ввод размера ячейки', 'Введите размер ячейки:', 10, 1, 100)
         if not ok:
-           show_error('Ввод размера ячейки отменен')
-           return
+            return
 
         border, ok = QInputDialog.getInt(self, 'Ввод размера границы', 'Введите размер границы:', 4, 0, 10)
         if not ok:
-           show_error('Ввод размера границы отменен')
-           return
+            return
 
         # Генерация QR-кода
         qr = qrcode.QRCode(
@@ -463,6 +483,16 @@ class MainWindow(QMainWindow):
         )
         msg.setWindowTitle("⏱ Время истекло")
         msg.exec()
+
+    def show_main_validation_errors(self, e: ValidationError):
+        error_messages = []
+        
+        for error in e.errors():
+            field_name = error['loc'][0]
+            message = error['msg']
+            error_messages.append(f"{field_name}: {message}")
+        
+        show_error( "\n".join(error_messages), self, "Ошибка валидации")
 
 class ObjectSelectionDialog(QDialog):
     def __init__(self, parent, objects):
@@ -643,56 +673,69 @@ class AuthWindow(QWidget):
         self.controller = UserController()
 
     def handle_login(self):
-        username = self.login_username.text()
-        password = self.login_password.text()
-        
-        if not username or not password:
-            show_error("Все поля обязательны для заполнения!")
-            return
-        
-        user = self.controller.authenticate_user(username, password)
-        if user:
-            self.controller.add_access_log(user.id, "login_success", True)
-            self.login_success.emit(user.id)
-            self.close()
-        else:
-            self.controller.add_access_log(0, "login_failed", False)
-            show_error("Неверные учетные данные")
+        try:
+            data = LoginFormData(
+                username=self.login_username.text(),
+                password=self.login_password.text()
+            )
+            user = self.controller.authenticate_user(data.username, data.password)
+            if user:
+                self.controller.add_access_log(user.id, "login_success", True)
+                self.login_success.emit(user.id)
+                self.close()
+            else:
+                self.controller.add_access_log(0, "login_failed", False)
+                show_error("Неверные учетные данные")
+        except ValidationError as e:
+            self.show_auth_validation_errors(e, is_login=True)
 
     def handle_register(self):
-        # Проверка сложности пароля по ГОСТ
-        if not self.validate_password(self.reg_password.text()):
-            show_error("Пароль не соответствует требованиям ГОСТ Р 53114-2008\n\nНужно хотя бы 1: маленький и большой символы, цифру и знак. А длина пароля должна быть не менее 8 символов")
-            return
-        
-        if self.reg_password.text() != self.reg_confirm_password.text():
-            show_error("Пароли не совпадают")
-            return
-        
-        user_data = {
-            "username": self.reg_username.text(),
-            "email": self.reg_email.text(),
-            "password": self.reg_password.text()
+        try:
+            data = RegisterFormData(
+                username=self.reg_username.text().strip(),
+                email=self.reg_email.text().strip(),
+                password=self.reg_password.text(),
+                password_confirm=self.reg_confirm_password.text()
+            )
+            
+            result = self.controller.register_user(
+                username=data.username,
+                email=data.email,
+                password=data.password
+            )
+            
+            if result:
+                self.register_success.emit()
+                self.toggle_pages()
+                show_success("Регистрация успешна! Теперь выполните вход")
+            else:
+                show_error("Ошибка регистрации: Пользователь уже существует")
+                
+        except ValidationError as e:
+            self.show_auth_validation_errors(e, is_login=False)
+
+    def show_auth_validation_errors(self, e: ValidationError, is_login: bool):
+        error_messages = []
+        field_mapping = {
+            'username': self.login_username if is_login else self.reg_username,
+            'password': self.login_password if is_login else self.reg_password,
+            'email': self.reg_email,
+            'password_confirm': self.reg_confirm_password
         }
         
-        result = self.controller.register_user(**user_data)
-        if result:
-            self.register_success.emit()
-            self.toggle_pages()  # Переключаем на страницу входа
-            show_success("Регистрация успешна! Теперь выполните вход")
-        else:
-            show_error("Ошибка регистрации: Пользователь с такой почтой или именем уже найден, меняйте")
-
-    def validate_password(self, password):
-        # ГОСТ Р 53114-2008: минимум 8 символов, верхний/нижний регистр, цифры, спецсимволы
-        if len(password) < 8:
-            return False
-        if not any(c.isupper() for c in password):
-            return False
-        if not any(c.islower() for c in password):
-            return False
-        if not any(c.isdigit() for c in password):
-            return False
-        if not any(c in "!@#$%^&*()_+-=[]{}|;:'\",./<>?`~" for c in password):
-            return False
-        return True
+        # Сбрасываем стили
+        for field in field_mapping.values():
+            if field: field.setStyleSheet("")
+        
+        for error in e.errors():
+            field_name = error['loc'][0]
+            message = error['msg']
+            error_messages.append(f"{field_name}: {message}")
+            
+            # Подсветка полей с ошибками
+            if field := field_mapping.get(field_name):
+                field.setStyleSheet("border: 2px solid red;")
+                if hasattr(field, 'setToolTip'):
+                    field.setToolTip(message)
+        
+        show_error( "\n".join(error_messages), self, "Ошибка валидации")
