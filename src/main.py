@@ -13,7 +13,7 @@ class AppManager:
 
     def show_main_window(self, user_id):
         self.auth_window.close()
-        self.main_window = MainWindow()
+        self.main_window = MainWindow(user_id)
         self.main_window.show()
 
     def run(self):

@@ -1,11 +1,18 @@
+# import sys
+# from PyQt6.QtWidgets import (QApplication, QMainWindow, QLabel, QVBoxLayout, QWidget, QMenuBar,
+#     QWidget, QStackedWidget, QVBoxLayout, QHBoxLayout,
+#     QLineEdit, QPushButton, QLabel, QCheckBox, QSizePolicy,
+#     QMessageBox, QStyle, QDialog, QComboBox, QFrame, QFormLayout, QGroupBox, QListWidget, QDialogButtonBox, QFileDialog, QInputDialog
+# )
+# from PyQt6.QtCore import Qt, pyqtSignal, QTimer
+# from PyQt6.QtGui import QIcon, QAction
+from PyQt6.QtWidgets import *
+from PyQt6.QtCore import *
+from PyQt6.QtGui import *
+from PyQt6.QtSvg import QSvgRenderer
+from PyQt6.QtSvgWidgets import QSvgWidget
 import sys
-from PyQt6.QtWidgets import (QApplication, QMainWindow, QLabel, QVBoxLayout, QWidget, QMenuBar,
-    QWidget, QStackedWidget, QVBoxLayout, QHBoxLayout,
-    QLineEdit, QPushButton, QLabel, QCheckBox, QSizePolicy,
-    QMessageBox, QStyle, QDialog, QComboBox, QFrame, QFormLayout, QGroupBox, QListWidget, QDialogButtonBox, QFileDialog, QInputDialog
-)
-from PyQt6.QtCore import Qt, pyqtSignal, QTimer
-from PyQt6.QtGui import QIcon, QAction
+import os
 from controllers import UserController, AccessController, ObjectController
 from models import SessionLocal, AccessLog, SubObject
 from pydantic import ValidationError
@@ -22,11 +29,181 @@ def show_error(message, parent = None, title: str = "Ошибка"):
 def show_success(message, parent = None, title: str = "Успех"):
     QMessageBox.information(parent, title, message)
 
-def toggle_password_visibility(field):
-    if field.echoMode() == QLineEdit.EchoMode.Password:
-        field.setEchoMode(QLineEdit.EchoMode.Normal)
-    else:
-        field.setEchoMode(QLineEdit.EchoMode.Password)
+# Ресурсы и стили =============================================================
+STYLE = {
+    "primary": "#0ea5e9",
+    "primary_dark": "#0369a1",
+    "danger": "#dc2626",
+    "success": "#16a34a",
+    "shadow": "rgba(0, 0, 0, 0.1)"
+}
+
+LIGHT_THEME = f"""
+    QWidget {{
+        background-color: #ffffff;
+        color: #1e293b;
+    }}
+    QLineEdit {{
+        border: 1px solid #cbd5e1;
+        border-radius: 8px;
+        padding: 12px;
+        font-size: 14px;
+    }}
+     QLineEdit:focus {{
+        border: 2px solid {STYLE['primary']};
+    }}
+    QPushButton {{
+        background-color: {STYLE['primary']};
+        color: white;
+        border-radius: 8px;
+        padding: 12px;
+        font-size: 14px;
+        font-weight: 500;
+    }}
+    QPushButton:hover {{
+        background-color: #0284c7;
+    }}
+    .auth-side {{
+        background: qlineargradient(x1:0, y1:0, x2:1, y2:1,
+            stop:0 {STYLE['primary']}, stop:1 #2dd4bf);
+    }}
+    .dark .auth-side {{
+        background: qlineargradient(x1:0, y1:0, x2:1, y2:1,
+            stop:0 {STYLE['primary_dark']}, stop:1 #0d9488);
+    }}
+
+    QScrollBar:vertical {{
+        background: #f1f5f9;
+        width: 20px;
+        margin: 2px;
+        border-radius: 1px;
+    }}
+    QScrollBar::handle:vertical {{
+        background: {STYLE['primary']};
+        min-height: 10px;
+        border-radius: 5px;
+    }}
+    QScrollBar::add-line:vertical, QScrollBar::sub-line:vertical {{
+        background: none;
+    }}
+
+    QToolButton {{
+         background: transparent;
+         border: none;
+         padding: 4px;
+     }}
+"""
+
+DARK_THEME = f"""
+    QWidget {{
+        background-color: #1e293b;
+        color: #f1f5f9;
+    }}
+    QLineEdit {{
+        border: 1px solid #475569;
+        background-color: #334155;
+        border-radius: 8px;
+        padding: 12px;
+        font-size: 14px;
+    }}
+     QLineEdit:focus {{
+        border: 2px solid {STYLE['primary_dark']};
+    }}
+    QPushButton {{
+        background-color: {STYLE['primary_dark']};
+        color: white;
+        border-radius: 8px;
+        padding: 12px;
+        font-size: 14px;
+        font-weight: 500;
+    }}
+    QPushButton:hover {{
+        background-color: #0284c7;
+    }}
+    .auth-side {{
+        background: qlineargradient(x1:0, y1:0, x2:1, y2:1,
+            stop:0 {STYLE['primary_dark']}, stop:1 #0d9488);
+    }}
+
+    QScrollBar:vertical {{
+        background: #f1f5f9;
+        width: 20px;
+        margin: 2px;
+        border-radius: 1px;
+    }}
+    QScrollBar::handle:vertical {{
+        background: {STYLE['primary_dark']};
+        min-height: 10px;
+        border-radius: 5px;
+    }}
+    QScrollBar::add-line:vertical, QScrollBar::sub-line:vertical {{
+        background: none;
+    }}
+
+    QToolButton {{
+         background: transparent;
+         border: none;
+         padding: 4px;
+        font-size: 14px;
+     }}
+"""
+
+# Кастомные виджеты ============================================================
+class InputField(QWidget):
+    def __init__(self, placeholder="", is_password=False, parent=None):
+        super().__init__(parent)
+        self.is_password = is_password
+        self.layout = QHBoxLayout(self)
+        self.layout.setContentsMargins(0, 0, 0, 0)
+        
+        self.line_edit = QLineEdit()
+        self.line_edit.setPlaceholderText(placeholder)
+        # self.line_edit.setAttribute(Qt.WidgetAttribute.WA_MacShowFocusRect, False)
+        self.line_edit.setStyleSheet("padding-right: 60px;")
+         # Контейнер для кнопок
+        btn_container = QWidget()
+        btn_layout = QHBoxLayout(btn_container)
+        btn_layout.setContentsMargins(0, 0, 8, 0)
+        btn_layout.setSpacing(8)
+        
+        if self.is_password:
+            self.toggle_btn = QToolButton()
+            self.toggle_btn.setText("🔒")  # Символ глаза
+            self.toggle_btn.setStyleSheet("color: " + STYLE['primary'] + ";")
+            self.toggle_btn.setCursor(Qt.CursorShape.PointingHandCursor)
+            self.toggle_btn.clicked.connect(self.toggle_password)
+            
+            btn_layout.addWidget(self.toggle_btn)
+        
+        self.clear_btn = QToolButton()
+        self.clear_btn.setText("x")
+        self.clear_btn.setStyleSheet("color: grey;")
+        self.clear_btn.setCursor(Qt.CursorShape.PointingHandCursor)
+        self.clear_btn.clicked.connect(self.line_edit.clear)
+        btn_layout.addWidget(self.clear_btn)
+
+        self.layout.addWidget(self.line_edit)
+        self.layout.addWidget(btn_container, alignment=Qt.AlignmentFlag.AlignRight)
+        
+        self.setStyleSheet("""
+            QToolButton { 
+                background: transparent; 
+                border: none; 
+                padding: 4px;
+            }
+        """)
+
+    def toggle_password(self):
+        if self.line_edit.echoMode() == QLineEdit.EchoMode.Normal:
+            self.line_edit.setEchoMode(QLineEdit.EchoMode.Password)
+            self.toggle_btn.setText("🔒")
+        else:
+            self.line_edit.setEchoMode(QLineEdit.EchoMode.Normal)
+            self.toggle_btn.setText("🔓")
+
+    @property
+    def text(self):
+        return self.line_edit.text()
 
 class MainWindow(QMainWindow):
     def __init__(self, user_id = "asdsdasd"):
@@ -180,10 +357,6 @@ class MainWindow(QMainWindow):
         self.password_input.setEchoMode(QLineEdit.EchoMode.Password)
         self.password_input.setClearButtonEnabled(True)
         self.toggle_password_action = QAction(self.style().standardIcon(QStyle.StandardPixmap.SP_DialogApplyButton), "Показать пароль", self.password_input)
-
-        self.toggle_password_action.triggered.connect(
-                lambda: toggle_password_visibility(self.password_input)
-        )
         self.password_input.addAction(
                 self.toggle_password_action,
                 QLineEdit.ActionPosition.TrailingPosition
@@ -562,112 +735,178 @@ class AuthWindow(QWidget):
 
     def __init__(self):
         super().__init__()
-        self.setWindowTitle("Access Control System - Authentication")
-        self.setFixedSize(400, 300)
-        
+        self.setWindowTitle("СКУД Система - Авторизация")
+        self.setMinimumSize(900, 540)
+        self.setStyleSheet(LIGHT_THEME)
         self.init_ui()
-        self.setup_password_visibility()
+        self.setup_effects()
         self.setup_controllers()
 
     def init_ui(self):
-        # Основной контейнер
+        scroll = QScrollArea()
+        scroll.setWidgetResizable(True)
+        scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
+
+        content = QWidget()
+
+        main_layout = QHBoxLayout(content)
+        main_layout.setContentsMargins(0, 0, 0, 0)
+        main_layout.setSpacing(0)
+
+        # Левая панель
+        left_panel = QWidget()
+        left_panel.setProperty("class", "auth-side")
+        left_layout = QVBoxLayout(left_panel)
+        left_layout.setContentsMargins(40, 40, 40, 40)
+        
+        # Заголовок и изображение
+        title = QLabel("СКУД Система")
+        title.setStyleSheet("""
+            font-size: 32px;
+            font-weight: bold;
+            color: white;
+            background: transparent;
+            margin-bottom: 16px;
+        """)
+        title.setAlignment(Qt.AlignmentFlag.AlignCenter)
+
+        subtitle = QLabel("""
+            <html>
+                <body style='text-align: center'>
+                    <span style='font-size: 18px'>Автоматизированная система поддержки решений</span><br>
+                    <span style='font-size: 18px'>для контроля доступа на объектах нового поколения</span>
+                </body>
+            </html>
+        """)
+        subtitle.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        subtitle.setStyleSheet("""
+            background: transparent;
+            color: white;
+            margin-bottom: 48px;
+        """)
+
+        
+        image_label = QLabel("🛡")
+        image_label.setStyleSheet("""
+            background: transparent;
+            color: white;
+            font-size: 96px;
+            font-weight: bold;
+        """)
+        
+        left_layout.addWidget(title)
+        left_layout.addWidget(subtitle)
+        left_layout.addWidget(image_label, alignment=Qt.AlignmentFlag.AlignCenter)
+        left_layout.addStretch()
+
+        # Правая панель
+        right_panel = QWidget()
+        right_layout = QVBoxLayout(right_panel)
+        right_layout.setContentsMargins(48, 48, 48, 48)
+        right_layout.setSpacing(24)
+        
+        # Формы
         self.stacked_widget = QStackedWidget()
+        self.login_form = self.create_login_form()
+        self.register_form = self.create_register_form()
         
-        # Создаем страницы
-        self.login_page = self.create_login_page()
-        self.register_page = self.create_register_page()
+        self.stacked_widget.addWidget(self.login_form)
+        self.stacked_widget.addWidget(self.register_form)
         
-        self.stacked_widget.addWidget(self.login_page)
-        self.stacked_widget.addWidget(self.register_page)
+        # Переключатель форм
+        self.toggle_btn = QPushButton("Нет аккаунта? Зарегистрируйтесь!")
+        self.toggle_btn.setFlat(True)
+        self.toggle_btn.setStyleSheet(f"""
+            text-decoration: underline;
+        """)
+        self.toggle_btn.clicked.connect(self.toggle_forms)
+        self.toggle_btn.setCursor(Qt.CursorShape.PointingHandCursor)
         
-        # Переключатель страниц
-        self.switch_label = QLabel("Нет аккаунта? <a href='#'>Зарегистрироваться</a>")
-        self.switch_label.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        self.switch_label.linkActivated.connect(self.toggle_pages)
-        
-        # Основной лейаут
-        layout = QVBoxLayout()
-        layout.addWidget(self.stacked_widget)
-        layout.addWidget(self.switch_label)
-        self.setLayout(layout)
+        right_layout.addWidget(self.stacked_widget)
+        right_layout.addWidget(self.toggle_btn, alignment=Qt.AlignmentFlag.AlignCenter)
 
-    def create_login_page(self):
-        page = QWidget()
-        layout = QVBoxLayout()
+        main_layout.addWidget(left_panel) # , stretch=49
+        main_layout.addWidget(right_panel)
+        scroll.setWidget(content)
+        self.setLayout(QVBoxLayout())
+        self.layout().addWidget(scroll)
+
+    def create_login_form(self):
+        form = QWidget()
+        layout = QVBoxLayout(form)
+        layout.setSpacing(16)
         
-        self.login_username = QLineEdit()
-        self.login_username.setClearButtonEnabled(True)
-        self.login_username.setPlaceholderText("Имя пользователя")
-        self.login_username.setText("weefsdxcfsd1A+")
+        title = QLabel("Вход в систему")
+        title.setStyleSheet("font-size: 24px; font-weight: bold;")
         
-        self.login_password = QLineEdit()
-        self.login_password.setClearButtonEnabled(True)
-        self.login_password.setPlaceholderText("Пароль")
-        self.login_password.setEchoMode(QLineEdit.EchoMode.Password)
-        self.login_password.setText("weefsdxcfsd1A+")
-        
-        self.login_btn = QPushButton("Войти")
+        self.login_fio_input = InputField("Иванов Иван Иванович")
+        self.login_password_input = InputField("••••••••", is_password=True)
+        self.login_fio_input.line_edit.setText("weefsdxcfsd1A+")
+        self.login_password_input.line_edit.setText("weefsdxcfsd1A+")
+        self.login_password_input.line_edit.setEchoMode(QLineEdit.EchoMode.Password)
+
+        self.login_btn = QPushButton("Войти →")
         self.login_btn.clicked.connect(self.handle_login)
+        self.login_btn.setCursor(Qt.CursorShape.PointingHandCursor)
+        self.login_btn.setStyleSheet("font-weight: 700;")
         
-        layout.addWidget(QLabel("<h2>Вход в систему</h2>"))
-        layout.addWidget(self.login_username)
-        layout.addWidget(self.login_password)
+        layout.addWidget(title)
+        layout.addWidget(QLabel("Email"))
+        layout.addWidget(self.login_fio_input)
+        layout.addWidget(QLabel("Пароль"))
+        layout.addWidget(self.login_password_input)
         layout.addWidget(self.login_btn)
+        layout.addStretch()
         
-        page.setLayout(layout)
-        return page
+        return form
 
-    def create_register_page(self):
-        page = QWidget()
-        layout = QVBoxLayout()
+    def create_register_form(self):
+        form = QWidget()
+        layout = QVBoxLayout(form)
+        layout.setSpacing(16)
         
-        self.reg_username = QLineEdit()
-        self.reg_username.setClearButtonEnabled(True)
-        self.reg_username.setPlaceholderText("Имя пользователя")
+        title = QLabel("Регистрация")
+        title.setStyleSheet("font-size: 24px; font-weight: bold;")
         
-        self.reg_email = QLineEdit()
-        self.reg_email.setClearButtonEnabled(True)
-        self.reg_email.setPlaceholderText("Email")
+        self.fio_input = InputField("Иванов Иван Иванович")
+        self.email_input = InputField("Ваша@Эл.Почта")
+        self.password_input = InputField("••••••••", is_password=True)
+        self.password_confirm = InputField("••••••••", is_password=True)
+        self.password_input.line_edit.setEchoMode(QLineEdit.EchoMode.Password)
+        self.password_confirm.line_edit.setEchoMode(QLineEdit.EchoMode.Password)
         
-        self.reg_password = QLineEdit()
-        self.reg_password.setClearButtonEnabled(True)
-        self.reg_password.setPlaceholderText("Пароль")
-        self.reg_password.setEchoMode(QLineEdit.EchoMode.Password)
-        
-        self.reg_confirm_password = QLineEdit()
-        self.reg_confirm_password.setClearButtonEnabled(True)
-        self.reg_confirm_password.setPlaceholderText("Повторите пароль")
-        self.reg_confirm_password.setEchoMode(QLineEdit.EchoMode.Password)
-        
-        self.reg_btn = QPushButton("Зарегистрироваться")
+        self.reg_btn = QPushButton("Зарегистрироваться 👤➕")
         self.reg_btn.clicked.connect(self.handle_register)
+        self.reg_btn.setCursor(Qt.CursorShape.PointingHandCursor)
+        self.reg_btn.setStyleSheet("font-weight: 700;")
         
-        layout.addWidget(QLabel("<h2>Регистрация</h2>"))
-        layout.addWidget(self.reg_username)
-        layout.addWidget(self.reg_email)
-        layout.addWidget(self.reg_password)
-        layout.addWidget(self.reg_confirm_password)
+        layout.addWidget(title)
+        layout.addWidget(QLabel("ФИО"))
+        layout.addWidget(self.fio_input)
+        layout.addWidget(QLabel("Email"))
+        layout.addWidget(self.email_input)
+        layout.addWidget(QLabel("Пароль"))
+        layout.addWidget(self.password_input)
+        layout.addWidget(QLabel("Пароль"))
+        layout.addWidget(self.password_confirm)
         layout.addWidget(self.reg_btn)
+        layout.addStretch()
         
-        page.setLayout(layout)
-        return page
+        return form
 
-    def setup_password_visibility(self):
-        # Добавляем иконки "глаз" для полей паролей
-        for field in [self.login_password, self.reg_password, self.reg_confirm_password]:
-            action = QAction(self.style().standardIcon(QStyle.StandardPixmap.SP_DialogApplyButton), "Показать пароль", self)
-            action.triggered.connect(lambda _, f=field: toggle_password_visibility(f))
-            field.addAction(action, QLineEdit.ActionPosition.TrailingPosition)
+    def setup_effects(self):
+        # Тени для элементов
+        shadow = QGraphicsDropShadowEffect()
+        shadow.setBlurRadius(20)
+        shadow.setColor(QColor(STYLE['shadow']))
+        shadow.setOffset(0, 4)
+        self.stacked_widget.setGraphicsEffect(shadow)
 
-    def toggle_pages(self):
+    def toggle_forms(self):
         current_index = self.stacked_widget.currentIndex()
-        new_index = 1 if current_index == 0 else 0
+        new_index = 1 - current_index
         self.stacked_widget.setCurrentIndex(new_index)
-        self.switch_label.setText(
-            "Уже есть аккаунт? <a href='#'>Войти</a>" 
-            if new_index == 1 
-            else "Нет аккаунта? <a href='#'>Зарегистрироваться</a>"
-        )
+        self.toggle_btn.setText("Уже есть аккаунт? Войдите!" if new_index == 1 else "Нет аккаунта? Зарегистрируйтесь!")
 
     def setup_controllers(self):
         self.controller = UserController()
@@ -675,8 +914,8 @@ class AuthWindow(QWidget):
     def handle_login(self):
         try:
             data = LoginFormData(
-                username=self.login_username.text(),
-                password=self.login_password.text()
+                username=self.login_fio_input.text,
+                password=self.login_password_input.text
             )
             user = self.controller.authenticate_user(data.username, data.password)
             if user:
@@ -692,10 +931,10 @@ class AuthWindow(QWidget):
     def handle_register(self):
         try:
             data = RegisterFormData(
-                username=self.reg_username.text().strip(),
-                email=self.reg_email.text().strip(),
-                password=self.reg_password.text(),
-                password_confirm=self.reg_confirm_password.text()
+                username=self.fio_input.text,
+                email=self.email_input.text,
+                password=self.password_input.text,
+                password_confirm=self.password_confirm.text
             )
             
             result = self.controller.register_user(
@@ -717,10 +956,10 @@ class AuthWindow(QWidget):
     def show_auth_validation_errors(self, e: ValidationError, is_login: bool):
         error_messages = []
         field_mapping = {
-            'username': self.login_username if is_login else self.reg_username,
-            'password': self.login_password if is_login else self.reg_password,
-            'email': self.reg_email,
-            'password_confirm': self.reg_confirm_password
+            'username': self.login_fio_input if is_login else self.fio_input,
+            'password': self.login_password_input if is_login else self.password_input,
+            'email': self.email_input,
+            'password_confirm': self.password_confirm
         }
         
         # Сбрасываем стили
@@ -734,7 +973,7 @@ class AuthWindow(QWidget):
             
             # Подсветка полей с ошибками
             if field := field_mapping.get(field_name):
-                field.setStyleSheet("border: 2px solid red;")
+                # field.line_edit.setStyleSheet("border: 2px solid red;")
                 if hasattr(field, 'setToolTip'):
                     field.setToolTip(message)
         
