@@ -33,12 +33,14 @@ def show_success(message, parent = None, title: str = "Успех"):
 STYLE = {
     "primary": "#0ea5e9",
     "primary_dark": "#0369a1",
+    "secondary": "#2dd4bf",
     "danger": "#dc2626",
     "success": "#16a34a",
     "shadow": "rgba(0, 0, 0, 0.1)"
 }
 
 LIGHT_THEME = f"""
+
     QWidget {{
         background-color: #ffffff;
         color: #1e293b;
@@ -47,17 +49,20 @@ LIGHT_THEME = f"""
         border: 1px solid #cbd5e1;
         border-radius: 8px;
         padding: 12px;
-        font-size: 14px;
+        font-size: 16px;
     }}
      QLineEdit:focus {{
         border: 2px solid {STYLE['primary']};
+    }}
+    QLineEdit::placeholder {{
+        color: #5c5c5c; /* Темно-серый для светлой темы */
     }}
     QPushButton {{
         background-color: {STYLE['primary']};
         color: white;
         border-radius: 8px;
         padding: 12px;
-        font-size: 14px;
+        font-size: 16px;
         font-weight: 500;
     }}
     QPushButton:hover {{
@@ -92,6 +97,102 @@ LIGHT_THEME = f"""
          border: none;
          padding: 4px;
      }}
+
+     QMainWindow {{
+         background: #f8fafc;
+     }}
+     
+     QToolBar {{
+         background: transparent;
+         border: none;
+         padding: 8px 20px;
+     }}
+
+    .toolbar_logo {{
+        color:black;
+        font-size: 24px; font-weight: bold; background: transparent;
+    }}
+
+    QToolButton {{
+         padding: 8px 16px;
+         margin: 0 5px;
+         background: transparent;
+         border: none;
+         border-bottom: 2px solid transparent;
+     }}
+    QToolButton:hover {{
+         border-bottom: 2px solid black;
+     }}
+    QToolButton:pressed {{
+         border-bottom: 2px solid #0ea5e9;
+     }}
+
+     QAction {{
+         color: white;
+         padding: 8px 16px;
+         margin: 0 5px;
+         background: transparent;
+         border: none;
+         border-bottom: 2px solid transparent;
+     }}
+     QAction:hover {{
+         border-bottom: 2px solid white;
+     }}
+     QAction:pressed {{
+         border-bottom: 2px solid #0ea5e9;
+     }}
+
+     QGroupBox {{
+         background: white;
+         border-radius: 12px;
+         border: 1px solid #e2e8f0;
+         margin-top: 20px;
+         font-weight: 700;
+         font-size: 22px;
+         color: black;
+     }}
+     QGroupBox::title {{
+         subcontrol-origin: margin;
+         left: 10px;
+         padding: 0 5px;
+     }}
+
+     /* Disabled состояния */
+     QPushButton:disabled {{
+         background: #e2e8f0;
+         color: #94a3b8;
+         border-color: #cbd5e1;
+     }}
+     QLineEdit:disabled {{
+         background: #f8fafc;
+         color: #94a3b8;
+         border: 1px solid #e2e8f0;
+     }}
+     QGroupBox:disabled {{
+         color: #94a3b8;
+         border-color: #cbd5e1;
+     }}
+     QLabel:disabled {{
+         color: #94a3b8;
+         opacity: 0.7;
+     }}
+     QToolButton:disabled {{
+         color: #94a3b8;
+         border-bottom: none !important;
+     }}
+
+     QLabel {{
+        font-size: 16px;
+    }}
+
+    QLabel.attempts_counter {{
+        color: green;
+    }}
+
+    QLabel.attempts_counter_alarm {{
+        color: darkred;
+    }}
+
 """
 
 DARK_THEME = f"""
@@ -104,17 +205,20 @@ DARK_THEME = f"""
         background-color: #334155;
         border-radius: 8px;
         padding: 12px;
-        font-size: 14px;
+        font-size: 16px;
     }}
      QLineEdit:focus {{
         border: 2px solid {STYLE['primary_dark']};
+    }}
+    QLineEdit::placeholder {{
+        color: #a0a0a0; /* Темно-серый для светлой темы */
     }}
     QPushButton {{
         background-color: {STYLE['primary_dark']};
         color: white;
         border-radius: 8px;
         padding: 12px;
-        font-size: 14px;
+        font-size: 16px;
         font-weight: 500;
     }}
     QPushButton:hover {{
@@ -144,8 +248,91 @@ DARK_THEME = f"""
          background: transparent;
          border: none;
          padding: 4px;
-        font-size: 14px;
+        font-size: 16px;
      }}
+
+
+    QMainWindow {{
+        background: #f8fafc;
+    }}
+    
+    QToolBar {{
+        background: #1F2937;
+        border: none;
+        padding: 8px 20px;
+    }}
+
+    .toolbar_logo {{
+        color:white;
+        font-size: 24px; font-weight: bold; background: transparent;
+    }}
+
+    QToolButton {{
+         color: white;
+         padding: 8px 16px;
+         margin: 0 5px;
+         background: transparent;
+         border: none;
+         border-bottom: 2px solid transparent;
+     }}
+    QToolButton:hover {{
+         border-bottom: 2px solid white;
+     }}
+    QToolButton:pressed {{
+         border-bottom: 2px solid #0ea5e9;
+     }}
+
+    QGroupBox {{
+        background: #1F2937;
+        border-radius: 12px;
+        border: 1px solid #e2e8f0;
+        margin-top: 20px; 
+        font-weight: 700;
+        font-size: 20px;
+        color: white;   
+        }}
+    QGroupBox::title {{
+        subcontrol-origin: margin;
+        left: 10px;
+        padding: 0 5px;
+
+    }}
+
+     /* Disabled состояния */
+     QPushButton:disabled {{
+         background: darkgrey;
+         color: black;
+         border-color: #cbd5e1;
+     }}
+     QLineEdit:disabled {{
+         background: darkgrey;
+         color: black;
+         border: 1px solid #e2e8f0;
+     }}
+     QGroupBox:disabled {{
+         color: darkgrey;
+         border-color: #cbd5e1;
+     }}
+     QLabel:disabled {{
+         color: darkgrey;
+         opacity: 0.7;
+     }}
+     QToolButton:disabled {{
+         color: darkgrey;
+         border-bottom: none !important;
+     }}
+
+     QLabel {{
+        font-size: 16px;
+        }}
+
+    QLabel.attempts_counter {{
+        color: #00ff00;
+    }}
+
+    QLabel.attempts_counter_alarm {{
+        color: red;
+    }}
 """
 
 # Кастомные виджеты ============================================================
@@ -158,6 +345,7 @@ class InputField(QWidget):
         
         self.line_edit = QLineEdit()
         self.line_edit.setPlaceholderText(placeholder)
+        self.line_edit.setClearButtonEnabled(True)
         # self.line_edit.setAttribute(Qt.WidgetAttribute.WA_MacShowFocusRect, False)
         self.line_edit.setStyleSheet("padding-right: 60px;")
          # Контейнер для кнопок
@@ -174,13 +362,6 @@ class InputField(QWidget):
             self.toggle_btn.clicked.connect(self.toggle_password)
             
             btn_layout.addWidget(self.toggle_btn)
-        
-        self.clear_btn = QToolButton()
-        self.clear_btn.setText("x")
-        self.clear_btn.setStyleSheet("color: grey;")
-        self.clear_btn.setCursor(Qt.CursorShape.PointingHandCursor)
-        self.clear_btn.clicked.connect(self.line_edit.clear)
-        btn_layout.addWidget(self.clear_btn)
 
         self.layout.addWidget(self.line_edit)
         self.layout.addWidget(btn_container, alignment=Qt.AlignmentFlag.AlignRight)
@@ -208,7 +389,6 @@ class InputField(QWidget):
 class MainWindow(QMainWindow):
     def __init__(self, user_id = "asdsdasd"):
         super().__init__()
-        
         try:
             self.user_model = UserData(user_id=user_id)
         except ValidationError as e:
@@ -217,12 +397,18 @@ class MainWindow(QMainWindow):
         self.selected_object = None
         self.selected_subobject = None
 
-        self.setWindowTitle("Access Control System")
-        self.setGeometry(100, 100, 800, 600)
+        self.setWindowTitle("УберСКУД — Управление доступом")
+        self.setWindowIcon(QIcon("images/logo.png"))
+        # self.setMinimumSize(1024, 768)
 
+        # Инициализация скроллируемой области
+        self.init_scroll_area()
+        
+        # Инициализация UI компонентов
         # Создаем меню
         self.init_ui()
-        self.create_menu()
+        self.setup_effects()
+        # self.create_menu()
         self.load_objects()
         self.update_ui_state()
 
@@ -231,6 +417,22 @@ class MainWindow(QMainWindow):
 
         self.timers = {}
         self.load_open_subobjects()
+
+    def init_scroll_area(self):
+        """Инициализация скроллируемой области"""
+        self.scroll = QScrollArea()
+        self.scroll.setWidgetResizable(True)
+        self.scroll.setVerticalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAsNeeded)
+        
+        # Создаем контейнерный виджет для скролла
+        self.container = QWidget()
+        self.scroll.setWidget(self.container)
+        self.setCentralWidget(self.scroll)
+        
+        # Основной layout контейнера
+        self.main_layout = QVBoxLayout(self.container)
+        self.main_layout.setContentsMargins(20, 20, 20, 20)
+        self.main_layout.setSpacing(15)
 
     def load_open_subobjects(self):
         session = SessionLocal()
@@ -273,154 +475,329 @@ class MainWindow(QMainWindow):
         self.reactivate_access(sub)
 
     def init_ui(self):
-        # Создаем центральный виджет и макет
-        central_widget = QWidget()
-        layout = QVBoxLayout(central_widget)
-
-        # Добавляем метку в макет
-        # label = QLabel("Welcome to the Access Control System")
-        # layout.addWidget(label)
-
-        self.setCentralWidget(central_widget)
+        # Навбар
+        toolbar = QToolBar()
+        toolbar.setMovable(False)
         
-        # Панель выбора объектов
-        self.object_btn = QPushButton("Выбрать объект")
-        self.object_btn.clicked.connect(self.select_object)
+        # Логотип
+        logo = QLabel("🛡️ УберСКУД")
+        logo.setProperty("class", "toolbar_logo")
+        toolbar.addWidget(logo)
         
-        self.subobject_btn = QPushButton("Выбрать подобъект")
-        self.subobject_btn.clicked.connect(self.select_subobject)
-        self.subobject_btn.setEnabled(False)
+        toolbar.addSeparator()
         
-        # Фрейм тестирования
-        self.test_frame = QGroupBox("Тестирование доступа")
-        self.init_test_frame()
+        # Кнопки меню
+        self.qr_action = QAction("🎴 Генератор QR-кода", self)
+        self.qr_action.triggered.connect(self.generate_qr)
+        toolbar.addAction(self.qr_action)
         
-        layout.addWidget(self.object_btn)
-        layout.addWidget(self.subobject_btn)
-        layout.addWidget(self.test_frame)
-
-    def init_test_frame(self):
-        layout = QFormLayout()
-
-        hbox = QHBoxLayout()
-        button1 = QPushButton("Пароль")
-        button2 = QPushButton("Голос")
-        button3 = QPushButton("QR-код")
-        # button4 = QPushButton("Код из почты")
-        hbox.addWidget(button1)
-        hbox.addWidget(button2)
-        hbox.addWidget(button3)
-        # hbox.addWidget(button4)
-
+        self.logout_action = QAction("🚪 Выход", self)
+        self.logout_action.triggered.connect(self.close)
+        toolbar.addAction(self.logout_action)
         
-        self.lbl_object = QLabel("Не выбрано")
-        self.lbl_subobject = QLabel("Не выбрано")
-        self.lbl_attempts = QLabel("0/0")
+        self.addToolBar(toolbar)
 
-        self.stacked_widget = QStackedWidget()
-
-        # Создаем страницы
-        self.password_page = self.create_password_page()
-        self.voice_page = self.create_voice_page()
-        self.qr_code_page = self.create_qr_code_page()
-        # self.email_code_page = self.create_email_code_page()
-
-        self.stacked_widget.addWidget(self.password_page)
-        self.stacked_widget.addWidget(self.voice_page)
-        self.stacked_widget.addWidget(self.qr_code_page)
-        # self.stacked_widget.addWidget(self.email_code_page)
-        button1.clicked.connect(lambda: self.stacked_widget.setCurrentIndex(0))
-        button2.clicked.connect(lambda: self.stacked_widget.setCurrentIndex(1))
-        button3.clicked.connect(lambda: self.stacked_widget.setCurrentIndex(2))
-        # button4.clicked.connect(lambda: self.stacked_widget.setCurrentIndex(3))
+        # Основной контент
+        # central_widget = QWidget()
+        # self.setCentralWidget(central_widget)
+        # layout = QVBoxLayout(central_widget)
         
-        self.test_btn = QPushButton("Проверить доступ")
-        self.test_btn.clicked.connect(self.test_access)
+        # Секция выбора объектов
+        self.object_selector = self.create_selector("🏢 Выберите объект", self.select_object)
+        self.subobject_selector = self.create_selector("🚪 Выберите подобъект", self.select_subobject)
+        self.subobject_selector.setEnabled(False)
         
-        layout.addRow("Выберите тип входа:", hbox)
-        layout.addRow("Объект:", self.lbl_object)
-        layout.addRow("Подобъект:", self.lbl_subobject)
-        layout.addRow("Попытки:", self.lbl_attempts)
-        layout.addRow(self.stacked_widget)
-        layout.addRow(self.test_btn)
+        self.main_layout.addWidget(self.object_selector)
+        self.main_layout.addWidget(self.subobject_selector)
         
-        self.test_frame.setLayout(layout)
-        self.test_frame.setEnabled(False)
+        # Панель доступа
+        self.access_panel = self.create_access_panel()
+        self.access_panel.setEnabled(False)
+        self.main_layout.addWidget(self.access_panel)
+        
+        # Сообщения
+        self.alert_widget = self.create_alert_widget()
+        self.success_widget = self.create_success_widget()
+        self.main_layout.addWidget(self.alert_widget)
+        self.main_layout.addWidget(self.success_widget)
 
-    def create_password_page(self):
-        page = QWidget()
+    def create_selector(self, text, callback):
+        btn = QPushButton(text)
+        btn.setCursor(Qt.CursorShape.PointingHandCursor)
+        btn.setFixedHeight(45)
+        btn.clicked.connect(callback)
+        
+        shadow = QGraphicsDropShadowEffect()
+        shadow.setBlurRadius(15)
+        shadow.setColor(QColor(STYLE['shadow']))
+        shadow.setOffset(0, 3)
+        btn.setGraphicsEffect(shadow)
+        
+        return btn
+
+    def create_access_panel(self):
+        panel = QGroupBox("🔐 Методы доступа")
+        
+        layout = QVBoxLayout()
+        
+        # Табы методов
+        self.tab_bar = QButtonGroup()
+        self.tab_bar.setExclusive(True)
+        tabs = QHBoxLayout()
+
+        self.stacked_forms = QStackedWidget()
+        
+        self.btn_password = QPushButton("🔑 Пароль")
+        self.btn_password.setCheckable(True)
+        self.btn_password.setCursor(Qt.CursorShape.PointingHandCursor)
+        self.btn_password.setStyleSheet("""
+            QPushButton {
+                background: #0ea5e9;
+                color: #f1f5f9;
+                border: 2px solid #0ea5e9;
+                border-radius: 20px;
+                padding: 8px 20px;
+            }
+            QPushButton:hover {
+                background: #0369a1;
+                border-color: #0369a1;
+            }
+            QPushButton:checked {
+                background: #0369a1;
+                border-color: #0369a1;
+            }
+        """)
+        self.btn_password.clicked.connect(lambda: self.stacked_forms.setCurrentIndex(0))
+        tabs.addWidget(self.btn_password)
+
+        # Кнопка голоса
+        self.btn_voice = QPushButton("🎤 Голос")
+        self.btn_voice.setCheckable(True)
+        self.btn_voice.setCursor(Qt.CursorShape.PointingHandCursor)
+        self.btn_voice.setStyleSheet("""
+            QPushButton {
+                background: #22c55e;
+                color: #f0fdf4;
+                border: 2px solid #22c55e;
+                border-radius: 20px;
+                padding: 8px 20px;
+            }
+            QPushButton:hover {
+            background: #16a34a;
+            border-color: #16a34a;
+            }
+            QPushButton:checked {
+                background: #16a34a;
+                border-color: #16a34a;
+            }
+        """)
+        self.btn_voice.clicked.connect(lambda: self.stacked_forms.setCurrentIndex(1))
+        tabs.addWidget(self.btn_voice)
+
+        # Кнопка QR-кода
+        self.btn_qr = QPushButton("📷 QR-код")
+        self.btn_qr.setCheckable(True)
+        self.btn_qr.setCursor(Qt.CursorShape.PointingHandCursor)
+        self.btn_qr.setStyleSheet("""
+            QPushButton {
+                background: #38bdf8;
+                color: #f0f9ff;
+                border: 2px solid #38bdf8;
+                border-radius: 20px;
+                padding: 8px 20px;
+            }
+            QPushButton:hover {
+                background: #0ea5e9;
+                border-color: #0ea5e9;
+            }
+            QPushButton:checked {
+                background: #0ea5e9;
+                border-color: #0ea5e9;
+            }
+        """)
+        self.btn_qr.clicked.connect(lambda: self.stacked_forms.setCurrentIndex(2))
+        self.tab_bar.addButton(self.btn_password, 0)
+        self.tab_bar.addButton(self.btn_voice, 1)
+        self.tab_bar.addButton(self.btn_qr, 2)
+        self.tab_bar.buttons()[0].setChecked(True)
+        tabs.addWidget(self.btn_qr)
+        
+        layout.addLayout(tabs)
+        self.lbl_object = QLabel("Объект: Не выбран")
+        self.lbl_subobject = QLabel("Подобъект: Не выбран")
+        self.lbl_attempts = QLabel("Попытки: 0/0")
+        layout.addWidget(self.lbl_object)
+        layout.addWidget(self.lbl_subobject)
+        layout.addWidget(self.lbl_attempts)
+        
+        # Формы доступа
+        self.stacked_forms.addWidget(self.create_password_form())
+        self.stacked_forms.addWidget(self.create_voice_form())
+        self.stacked_forms.addWidget(self.create_qr_form())
+        
+        layout.addWidget(self.stacked_forms)
+        
+        # Кнопка доступа
+        self.access_btn = QPushButton("🔄 Получить доступ")
+        self.access_btn.clicked.connect(self.test_access)
+        self.access_btn.setCursor(Qt.CursorShape.PointingHandCursor)
+        self.access_btn.setStyleSheet(f"""
+            padding: 12px;
+            font-size: 18px;
+            border-radius: 8px;
+        """) #  background: {STYLE['primary']};  color: white;
+        layout.addWidget(self.access_btn)
+        
+        panel.setLayout(layout)
+        return panel
+
+    def create_password_form(self):
+        form = QWidget()
         layout = QFormLayout()
 
         self.login_input = QLineEdit()
+        self.login_input.setPlaceholderText("Введите логин доступа")
         self.login_input.setClearButtonEnabled(True)
+        
         self.password_input = QLineEdit()
         self.password_input.setEchoMode(QLineEdit.EchoMode.Password)
+        self.password_input.setPlaceholderText("Введите пароль доступа")
         self.password_input.setClearButtonEnabled(True)
-        self.toggle_password_action = QAction(self.style().standardIcon(QStyle.StandardPixmap.SP_DialogApplyButton), "Показать пароль", self.password_input)
-        self.password_input.addAction(
-                self.toggle_password_action,
-                QLineEdit.ActionPosition.TrailingPosition
-        )
-
+        
+        # Кнопка показа пароля
+        self.toggle_btn = QPushButton("🔒")
+        self.toggle_btn.setFlat(True)
+        self.toggle_btn.setCursor(Qt.CursorShape.PointingHandCursor)
+        self.toggle_btn.clicked.connect(lambda: self.toggle_password_visibility(self.password_input))
+        
+        hbox = QHBoxLayout()
         layout.addRow("Логин:", self.login_input)
-        layout.addRow("Пароль:", self.password_input)
+        hbox.addWidget(self.password_input)
+        hbox.addWidget(self.toggle_btn)
+        
+        layout.addRow("🔒 Пароль:", hbox)
+        form.setLayout(layout)
+        return form
 
-        page.setLayout(layout)
-        return page
+    def toggle_password_visibility(self, field):
+        if self.password_input.echoMode() == QLineEdit.EchoMode.Normal:
+            self.password_input.setEchoMode(QLineEdit.EchoMode.Password)
+            self.toggle_btn.setText("🔒")
+        else:
+            self.password_input.setEchoMode(QLineEdit.EchoMode.Normal)
+            self.toggle_btn.setText("🔓")
 
-    def create_voice_page(self):
-        page = QWidget()
+    def create_voice_form(self):
+        form = QWidget()
         layout = QVBoxLayout()
-
-        self.voice_button = QPushButton('Загрузить голос', self)
-        self.voice_button.clicked.connect(self.select_voice_file)
+        
+        self.voice_btn = QPushButton("🎤 Загрузить голос")
+        self.voice_btn.clicked.connect(self.select_voice_file)
+        # self.voice_btn.setStyleSheet("""
+        #     background: #f0fdf4;
+        #     color: #16a34a;
+        #     border: 2px solid #22c55e;
+        # """)
+        self.voice_btn.setCursor(Qt.CursorShape.PointingHandCursor)
 
         self.voice_field = QLineEdit(self)
-        self.voice_field.setPlaceholderText('Загрузите голос, чтоб войти.')
+        self.voice_field.setPlaceholderText('Загрузите голос, чтоб войти')
         self.voice_field.setClearButtonEnabled(True)
-
+        
         layout.addWidget(self.voice_field)
-        layout.addWidget(self.voice_button)
+        layout.addWidget(self.voice_btn)
+        form.setLayout(layout)
+        return form
 
-        page.setLayout(layout)
-        return page
-
-    def create_qr_code_page(self):
-        page = QWidget()
+    def create_qr_form(self):
+        form = QWidget()
         layout = QVBoxLayout()
-
-        self.qr_button = QPushButton('Сканировать QR-код', self)
-        self.qr_button.clicked.connect(self.select_qr_file)
+        
+        self.qr_btn = QPushButton("📷 Сканировать QR-код")
+        # self.qr_btn.setStyleSheet("""
+        #     background: #f0f9ff;
+        #     color: #0ea5e9;
+        #     border: 2px solid #38bdf8;
+        # """)
+        self.qr_btn.setCursor(Qt.CursorShape.PointingHandCursor)
+        self.qr_btn.clicked.connect(self.select_qr_file)
 
         self.qr_field = QLineEdit(self)
         self.qr_field.setPlaceholderText('Просканируйте QR-код, чтоб войти.')
         self.qr_field.setClearButtonEnabled(True)
-
+        
         layout.addWidget(self.qr_field)
-        layout.addWidget(self.qr_button)
-        page.setLayout(layout)
-        return page
+        layout.addWidget(self.qr_btn)
+        form.setLayout(layout)
+        return form
 
-    # def create_email_code_page(self):
-    #     page = QWidget()
-    #     layout = QVBoxLayout()
-    #     layout.addWidget(QLabel("Страница для ввода кода из почты"))
-    #     page.setLayout(layout)
-    #     return page
+    def create_alert_widget(self):
+        widget = QWidget()
+        widget.setStyleSheet("""
+            background: #fef2f2;
+            border-left: 4px solid #dc2626;
+            border-radius: 4px;
+            padding: 12px;
+        """)
+        layout = QHBoxLayout(widget)
+        
+        icon = QLabel("⚠️")
+        icon.setStyleSheet("font-size: 24px;")
+        
+        text = QLabel("Ошибка доступа")
+        text.setStyleSheet("color: #dc2626; font-weight: 500;")
+        
+        layout.addWidget(icon)
+        layout.addWidget(text)
+        widget.hide()
+        return widget
 
-    def create_menu(self):
-        # Создаем меню
-        menu_bar = self.menuBar()
-        # Создаем меню "File"
-        file_menu = menu_bar.addMenu("File")
-        # Создаем действия для меню "File"
-        exit_action = QAction("Exit", self)
-        exit_action.triggered.connect(self.close)
-        file_menu.addAction(exit_action)
+    def create_success_widget(self):
+        widget = QWidget()
+        widget.setStyleSheet("""
+            background: #f0fdf4;
+            border-left: 4px solid #16a34a;
+            border-radius: 4px;
+            padding: 12px;
+        """)
+        layout = QHBoxLayout(widget)
+        
+        icon = QLabel("✅")
+        icon.setStyleSheet("font-size: 24px;")
+        
+        text = QLabel("Доступ разрешен")
+        text.setStyleSheet("color: #16a34a; font-weight: 500;")
+        
+        layout.addWidget(icon)
+        layout.addWidget(text)
+        widget.hide()
+        return widget
 
-        qr_code_gen_action = QAction("Сгенерировать QR-код", self)
-        qr_code_gen_action.triggered.connect(self.generate_qr)
-        menu_bar.addAction(qr_code_gen_action)
+    def setup_effects(self):
+        # Анимация встряски для ошибок
+        self.shake_animation = QPropertyAnimation(self.alert_widget, b"pos")
+        self.shake_animation.setDuration(500)
+        
+        # Анимация пульсации для успеха
+        self.pulse_animation = QPropertyAnimation(self.success_widget, b"windowOpacity")
+        self.pulse_animation.setDuration(2000)
+        self.pulse_animation.setLoopCount(3)
+        self.pulse_animation.setStartValue(1.0)
+        self.pulse_animation.setEndValue(0.4)
+
+    # def create_menu(self):
+    #     # Создаем меню
+    #     menu_bar = self.menuBar()
+    #     # Создаем меню "File"
+    #     file_menu = menu_bar.addMenu("File")
+    #     # Создаем действия для меню "File"
+    #     exit_action = QAction("Exit", self)
+    #     exit_action.triggered.connect(self.close)
+    #     file_menu.addAction(exit_action)
+
+    #     qr_code_gen_action = QAction("Сгенерировать QR-код", self)
+    #     qr_code_gen_action.triggered.connect(self.generate_qr)
+    #     menu_bar.addAction(qr_code_gen_action)
 
     def load_objects(self):
         self.object_controller = ObjectController()
@@ -430,22 +807,22 @@ class MainWindow(QMainWindow):
         dialog = ObjectSelectionDialog(self, self.objects)
         if dialog.exec() == QDialog.DialogCode.Accepted:
             self.selected_object = dialog.selected_object
-            self.subobject_btn.setEnabled(True)
+            self.subobject_selector.setEnabled(True)
             self.update_ui_state()
 
     def select_subobject(self):
         dialog = SubobjectSelectionDialog(self, self.selected_object.id)
         if dialog.exec() == QDialog.DialogCode.Accepted:
             self.selected_subobject = dialog.selected_subobject
-            self.test_frame.setEnabled(True)
+            self.access_panel.setEnabled(True)
             self.update_ui_state()
 
     def update_ui_state(self):
         if self.selected_object:
-            self.lbl_object.setText(self.selected_object.name)
+            self.lbl_object.setText(f"Объект: {self.selected_object.name}")
         if self.selected_subobject:
-            self.lbl_subobject.setText(self.selected_subobject.name)
-            attempts = f"{self.selected_subobject.current_attempts}/{self.selected_subobject.max_attempts}"
+            self.lbl_subobject.setText(f"Подобъект: {self.selected_subobject.name}")
+            attempts = f"Попыток: {self.selected_subobject.current_attempts}/{self.selected_subobject.max_attempts}"
             self.lbl_attempts.setText(attempts)
             self.update_alarm_status()
 
@@ -466,11 +843,14 @@ class MainWindow(QMainWindow):
         # Кнопка сброса для админа
         self.reset_btn = QPushButton("Сбросить тревогу")
         self.reset_btn.clicked.connect(self.reset_alarm)
+        self.reset_btn.clicked.setCursor(Qt.CursorShape.PointingHandCursor)
         self.reset_btn.hide()
         
         # Добавляем элементы в layout
-        self.centralWidget().layout().insertWidget(0, self.alarm_label)
-        self.centralWidget().layout().addWidget(self.reset_btn)
+        # self.centralWidget().layout().insertWidget(0, self.alarm_label)
+        # self.centralWidget().layout().addWidget(self.reset_btn)
+        self.main_layout.insertWidget(2, self.alarm_label)
+        self.main_layout.addWidget(self.reset_btn)
 
     def check_user_roles(self):
         controller = UserController()
@@ -478,18 +858,22 @@ class MainWindow(QMainWindow):
         return "admin" in roles
 
     def update_alarm_status(self):
-        color = "#ff0000" if self.selected_subobject.alarm else "#00ff00"
-        self.lbl_attempts.setStyleSheet(f"color: {color};")
+        color = "attempts_counter_alarm" if self.selected_subobject.alarm else "attempts_counter"
+        ic(color)
+        self.lbl_attempts.setProperty("class", color)
+        self.lbl_attempts.style().unpolish(self.lbl_attempts)
+        self.lbl_attempts.style().polish(self.lbl_attempts)
+        self.lbl_attempts.update()
         if self.selected_subobject.alarm:
             self.alarm_label.show()
-            self.test_btn.setEnabled(False)
+            self.access_btn.setEnabled(False)
             self.reset_btn.setVisible(self.is_admin)
             # self.play_alarm_sound()
         else:
             self.alarm_label.hide()
             self.reset_btn.hide()
             is_open = self.selected_subobject.is_open
-            self.test_btn.setEnabled(not is_open)
+            self.access_btn.setEnabled(not is_open)
 
     def play_alarm_sound(self):
         # Для воспроизведения звука
@@ -508,7 +892,7 @@ class MainWindow(QMainWindow):
         if not ok:
            return
         if not data:
-            show_error('Данные не должны быть пустыми. Введите их для дальнейшей генерации QR-кодв')
+            show_error('Данные не должны быть пустыми. Введите их для дальнейшей генерации QR-кода')
             return self.generate_qr()
 
         # Ввод параметров QR-кода
@@ -559,7 +943,7 @@ class MainWindow(QMainWindow):
     def test_access(self):
         controller = AccessController()
 
-        current_index = self.stacked_widget.currentIndex()
+        current_index = self.stacked_forms.currentIndex()
         match current_index:
             case 0:
                 # Для обработки страницы "Пароль"
@@ -623,15 +1007,18 @@ class MainWindow(QMainWindow):
     def handle_successful_access(self):
         """Обработка успешного доступа"""
         # Принудительная блокировка кнопки
-        self.test_btn.setEnabled(not self.selected_subobject.is_open)
+        self.access_btn.setEnabled(not self.selected_subobject.is_open)
         QApplication.processEvents()
         
         # Запуск таймера
         self.start_auto_close_timer( self.selected_subobject.id,  self.selected_subobject.auto_close_time)
 
         # Обновление только статуса попыток
-        self.lbl_attempts.setText(f"0/{self.selected_subobject.max_attempts}")
-        self.lbl_attempts.setStyleSheet("color: green;")
+        self.lbl_attempts.setText(f"Попыток: 0/{self.selected_subobject.max_attempts}")
+        self.lbl_attempts.setProperty("class", "attempts_counter")
+        self.lbl_attempts.style().unpolish(self.lbl_attempts)
+        self.lbl_attempts.style().polish(self.lbl_attempts)
+        self.lbl_attempts.update()
         
         # Показ сообщения
         msg = QMessageBox(self)
@@ -646,7 +1033,7 @@ class MainWindow(QMainWindow):
         """Активация кнопки только по таймеру"""
         if self.selected_subobject:
             if self.selected_subobject.id == selected_subobject.id:
-                 self.test_btn.setEnabled(not selected_subobject.is_open)
+                 self.access_btn.setEnabled(not selected_subobject.is_open)
         
         msg = QMessageBox(self)
         msg.setText(
@@ -671,6 +1058,7 @@ class ObjectSelectionDialog(QDialog):
     def __init__(self, parent, objects):
         super().__init__(parent)
         self.setWindowTitle("Выбор объекта")
+        self.setWindowIcon(QIcon("images/logo.png"))
         self.objects = objects
         self.selected_object = None
 
@@ -700,6 +1088,7 @@ class SubobjectSelectionDialog(QDialog):
     def __init__(self, parent, object_id):
         super().__init__(parent)
         self.setWindowTitle("Выбор подобъекта")
+        self.setWindowIcon(QIcon("images/logo.png"))
         self.object_id = object_id
         self.selected_subobject = None
 
@@ -735,9 +1124,9 @@ class AuthWindow(QWidget):
 
     def __init__(self):
         super().__init__()
-        self.setWindowTitle("СКУД Система - Авторизация")
+        self.setWindowTitle("УберСКУД — Авторизация")
+        self.setWindowIcon(QIcon("images/logo.png"))
         self.setMinimumSize(900, 540)
-        self.setStyleSheet(LIGHT_THEME)
         self.init_ui()
         self.setup_effects()
         self.setup_controllers()
@@ -745,7 +1134,7 @@ class AuthWindow(QWidget):
     def init_ui(self):
         scroll = QScrollArea()
         scroll.setWidgetResizable(True)
-        scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
+        scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAsNeeded)
 
         content = QWidget()
 
@@ -760,9 +1149,9 @@ class AuthWindow(QWidget):
         left_layout.setContentsMargins(40, 40, 40, 40)
         
         # Заголовок и изображение
-        title = QLabel("СКУД Система")
+        title = QLabel("УберСКУД")
         title.setStyleSheet("""
-            font-size: 32px;
+            font-size: 36px;
             font-weight: bold;
             color: white;
             background: transparent;
@@ -773,8 +1162,8 @@ class AuthWindow(QWidget):
         subtitle = QLabel("""
             <html>
                 <body style='text-align: center'>
-                    <span style='font-size: 18px'>Автоматизированная система поддержки решений</span><br>
-                    <span style='font-size: 18px'>для контроля доступа на объектах нового поколения</span>
+                    <span style='font-size: 22px'>Автоматизированная система поддержки решений для</span><br>
+                    <span style='font-size: 22px'>контроля доступа на объектах нового поколения</span>
                 </body>
             </html>
         """)
@@ -786,7 +1175,10 @@ class AuthWindow(QWidget):
         """)
 
         
-        image_label = QLabel("🛡")
+        image_label = QLabel()
+        logo_pm = QPixmap("images/logo.png")
+        logo_pm = logo_pm.scaled(logo_pm.width() // 2, logo_pm.height() // 2)
+        image_label.setPixmap(logo_pm)
         image_label.setStyleSheet("""
             background: transparent;
             color: white;

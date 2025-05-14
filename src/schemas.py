@@ -3,6 +3,17 @@ from typing import Optional
 import datetime
 
 # Pydantic модели
+# Модель конфига
+class AppConfig(BaseModel):
+    gui_theme: str = "dark"
+
+    @field_validator("gui_theme")
+    @classmethod
+    def validate_theme(cls, value):
+        if value.lower() not in {"light", "dark"}:
+            raise ValueError("Неверная тема. Доступны следующие виды тем: dark (тёмная) и light (светлая)")
+        return value.lower()
+        
 class LoginFormData(BaseModel):
     username: str = Field(..., min_length=3, max_length=50) # , pattern=r"^[a-zA-Z0-9_]+$"
     password: str = Field(..., min_length=8)
