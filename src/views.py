@@ -868,16 +868,11 @@ class MainWindow(QMainWindow):
             self.alarm_label.show()
             self.access_btn.setEnabled(False)
             self.reset_btn.setVisible(self.is_admin)
-            # self.play_alarm_sound()
         else:
             self.alarm_label.hide()
             self.reset_btn.hide()
             is_open = self.selected_subobject.is_open
             self.access_btn.setEnabled(not is_open)
-
-    def play_alarm_sound(self):
-        # Для воспроизведения звука
-        QSound.play("alarm.wav")
 
     def reset_alarm(self):
         controller = AccessController()
