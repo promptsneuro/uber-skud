@@ -1,11 +1,3 @@
-# import sys
-# from PyQt6.QtWidgets import (QApplication, QMainWindow, QLabel, QVBoxLayout, QWidget, QMenuBar,
-#     QWidget, QStackedWidget, QVBoxLayout, QHBoxLayout,
-#     QLineEdit, QPushButton, QLabel, QCheckBox, QSizePolicy,
-#     QMessageBox, QStyle, QDialog, QComboBox, QFrame, QFormLayout, QGroupBox, QListWidget, QDialogButtonBox, QFileDialog, QInputDialog
-# )
-# from PyQt6.QtCore import Qt, pyqtSignal, QTimer
-# from PyQt6.QtGui import QIcon, QAction
 from PyQt6.QtWidgets import *
 from PyQt6.QtCore import *
 from PyQt6.QtGui import *
@@ -843,7 +835,7 @@ class MainWindow(QMainWindow):
         # Кнопка сброса для админа
         self.reset_btn = QPushButton("Сбросить тревогу")
         self.reset_btn.clicked.connect(self.reset_alarm)
-        self.reset_btn.clicked.setCursor(Qt.CursorShape.PointingHandCursor)
+        self.reset_btn.setCursor(Qt.CursorShape.PointingHandCursor)
         self.reset_btn.hide()
         
         # Добавляем элементы в layout
@@ -859,7 +851,6 @@ class MainWindow(QMainWindow):
 
     def update_alarm_status(self):
         color = "attempts_counter_alarm" if self.selected_subobject.alarm else "attempts_counter"
-        ic(color)
         self.lbl_attempts.setProperty("class", color)
         self.lbl_attempts.style().unpolish(self.lbl_attempts)
         self.lbl_attempts.style().polish(self.lbl_attempts)
