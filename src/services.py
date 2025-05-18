@@ -156,12 +156,14 @@ class AccessControlService:
         # Вычислить спектрограммы
         spectrogram1 = np.abs(np.fft.fft(data1))
         spectrogram2 = np.abs(np.fft.fft(data2))
+        spectrogram1 = spectrogram1 / np.linalg.norm(spectrogram1)
+        spectrogram2 = spectrogram2 / np.linalg.norm(spectrogram2)
 
         # Вычислить евклидовое расстояние между спектрограммами
-        distance = euclidean(spectrogram1, spectrogram2)
+        distance = cosine(spectrogram1, spectrogram2)
         return distance
 
-    def compare_with_storage(self, selected_file: str, storage_folder: str = "voices", threshold: float = 0.7):
+    def compare_with_storage(self, selected_file: str, storage_folder: str = "voices", threshold: float = 0.4):
         results = []
         for filename in os.listdir(storage_folder):
             if filename.endswith(".ogg"):
