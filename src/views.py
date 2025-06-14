@@ -1413,7 +1413,7 @@ class AuthWindow(QWidget):
 
             if result:
                 self.register_success.emit()
-                self.toggle_pages()
+                self.toggle_forms()
                 show_success("Регистрация успешна! Теперь выполните вход")
             else:
                 show_error("Ошибка регистрации: Пользователь уже существует")
