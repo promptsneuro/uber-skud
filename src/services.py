@@ -13,7 +13,7 @@ from datetime import datetime, timedelta
 from icecream import ic
 
 import numpy as np
-from scipy.spatial.distance import euclidean
+from scipy.spatial.distance import euclidean, cosine
 from pydub import AudioSegment
 import os
 
