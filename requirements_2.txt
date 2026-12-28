@@ -1,0 +1,1 @@
+﻿icecream numpy Pillow pydantic pydub pyzbar qrcode scipy SQLAlchemy PyQt6 PyQt6_sip pydantic[email]
